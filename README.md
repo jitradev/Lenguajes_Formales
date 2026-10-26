@@ -21,6 +21,8 @@ Los ejercicios son los de las tandas de práctica de cada tema (1.1 y extra, 1.2
 
 El tema 2.1 tiene las preguntas y actividades del deck, los diez ejercicios de la tanda y otros del mismo estilo.
 
+El tema 2.2 tiene las actividades, el ejercicio de clase y los dos para casa del deck, los diez ejercicios de la tanda y dos más del mismo estilo: contar los estados que dan las reglas, subconjuntos y mínimo, los Aᵢ, el lema de Arden y la expresión de un AFD dado. Los ejercicios de preguntas pueden enseñar un autómata (`dado`) encima de las preguntas.
+
 | Tipo de ejercicio | Qué comprueba |
 |---|---|
 | **Pertenencia**: qué palabras genera cada expresión | Casilla a casilla |

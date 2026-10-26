@@ -124,6 +124,8 @@ export interface EjPreguntas extends Base {
   tipo: 'preguntas';
   alfabeto: string[];
   preguntas: Pregunta[];
+  /** Autómata que se enseña antes de las preguntas (tema 2.2: del autómata a la expresión). */
+  dado?: AutomataCompacto;
 }
 
 export type Ejercicio = EjDisenar | EjAnalizar | EjEquivalencia | EjMinimizar | EjTrazar | EjCierres | EjAFNaAFD | EjPertenencia | EjPreguntas;

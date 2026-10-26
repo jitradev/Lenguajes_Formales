@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { forma, mostrar, parsearER, sinParentesis } from '../../automata/er';
 import { afdDeER, afdDeLenguaje, compilarER, enER, longitudMinima, ordenPalabras } from '../../automata/lenguaje';
-import { aceptaAFD, comparar, diferencia } from '../../automata/nucleo';
+import { aceptaAFD, comparar, desdeCompacto, diferencia } from '../../automata/nucleo';
 import { EPS, VACIO } from '../../automata/tipos';
-import { Informe, LineaInforme, Rico } from '../../editor/Herramientas';
+import { FiguraConTabla, VistaAutomata } from '../../editor/Dibujo';
+import { Informe, LineaInforme, Rico, TablaDelta } from '../../editor/Herramientas';
 import { EjPreguntas, Pregunta } from '../../ejercicios/tipos';
 import { useBorrador } from '../../progreso';
 import { Seccion, SiNo } from '../comun';
@@ -199,40 +200,50 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
     if (c.every((x) => x.ok)) onResuelto();
   };
   const hechas = corr.filter((c) => c?.ok).length;
+  const dado = useMemo(() => (ej.dado ? desdeCompacto(ej.dado) : null), [ej]);
 
   return (
-    <Seccion titulo="Tus respuestas">
-      {ej.preguntas.some((p) => !p.alfabeto) && (
-        <p className="sigma">
-          Σ = {'{'}
-          {ej.alfabeto.join(', ')}
-          {'}'}
-        </p>
+    <>
+      {dado && (
+        <Seccion titulo="El autómata dado">
+          <FiguraConTabla automata={dado} tabla={<TablaDelta automata={dado} />}>
+            <VistaAutomata automata={dado} />
+          </FiguraConTabla>
+        </Seccion>
       )}
-      <ol className="lista-preguntas">
-        {ej.preguntas.map((p, i) => (
-          <li key={i} className={`pregunta-er ${corr[i] ? (corr[i]!.ok ? 'ok' : 'mal') : ''}`}>
-            <div className="pregunta-texto">
-              {p.etiqueta && <strong className="etiqueta-preg">{p.etiqueta}</strong>}
-              <TextoPregunta p={p} />
-              {p.alfabeto && <span className="sigma-preg">Σ = {'{'}{p.alfabeto.join(', ')}{'}'}</span>}
-            </div>
-            <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
-            {corr[i] && <Informe lineas={corr[i]!.lineas} titulo="" />}
-          </li>
-        ))}
-      </ol>
-      <div className="acciones">
-        <button className="btn" onClick={comprobar}>
-          Comprobar
-        </button>
-        {corr.some(Boolean) && (
-          <span className="nota">
-            {hechas} de {ej.preguntas.length} bien
-          </span>
+      <Seccion titulo="Tus respuestas">
+        {ej.preguntas.some((p) => !p.alfabeto) && (
+          <p className="sigma">
+            Σ = {'{'}
+            {ej.alfabeto.join(', ')}
+            {'}'}
+          </p>
         )}
-      </div>
-    </Seccion>
+        <ol className="lista-preguntas">
+          {ej.preguntas.map((p, i) => (
+            <li key={i} className={`pregunta-er ${corr[i] ? (corr[i]!.ok ? 'ok' : 'mal') : ''}`}>
+              <div className="pregunta-texto">
+                {p.etiqueta && <strong className="etiqueta-preg">{p.etiqueta}</strong>}
+                <TextoPregunta p={p} />
+                {p.alfabeto && <span className="sigma-preg">Σ = {'{'}{p.alfabeto.join(', ')}{'}'}</span>}
+              </div>
+              <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
+              {corr[i] && <Informe lineas={corr[i]!.lineas} titulo="" />}
+            </li>
+          ))}
+        </ol>
+        <div className="acciones">
+          <button className="btn" onClick={comprobar}>
+            Comprobar
+          </button>
+          {corr.some(Boolean) && (
+            <span className="nota">
+              {hechas} de {ej.preguntas.length} bien
+            </span>
+          )}
+        </div>
+      </Seccion>
+    </>
   );
 }
 
