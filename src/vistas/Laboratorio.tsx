@@ -5,10 +5,21 @@ import { Automata } from '../automata/tipos';
 import { Editor } from '../editor/Editor';
 import { Probador, TablaDelta } from '../editor/Herramientas';
 import { useBorrador } from '../progreso';
+import { LabER } from './laboratorio/LabER';
+import { LabGramatica } from './laboratorio/LabGramatica';
+
+type Pestana = 'automata' | 'er' | 'gramatica';
+
+const PESTANAS: [Pestana, string][] = [
+  ['automata', 'Autómata'],
+  ['er', 'Expresiones regulares'],
+  ['gramatica', 'Gramáticas'],
+];
 
 export function Laboratorio() {
   const [a, setA] = useBorrador<Automata>('laboratorio', 'automata', () => vacio(['a', 'b']));
   const [sigma, setSigma] = useState(a.alfabeto.join(', '));
+  const [pestana, setPestana] = useBorrador<Pestana>('laboratorio', 'pestana', () => 'automata');
   const [activos, setActivos] = useState<Set<string> | null>(null);
   const [errorFichero, setErrorFichero] = useState('');
   const fichero = useRef<HTMLInputElement>(null);
@@ -35,6 +46,14 @@ export function Laboratorio() {
     URL.revokeObjectURL(url);
   };
 
+  /** Lleva al editor un autómata calculado en otra pestaña. */
+  const alEditor = (nuevo: Automata) => {
+    setA(nuevo);
+    setSigma(nuevo.alfabeto.join(', '));
+    setActivos(null);
+    setPestana('automata');
+  };
+
   const aplicarSigma = (txt: string) => {
     setSigma(txt);
     const S = [...new Set(txt.split(/[\s,]+/).filter((x) => x && x !== 'ε'))];
@@ -47,55 +66,77 @@ export function Laboratorio() {
         <a href="#/">Bloques</a>
       </nav>
       <h1>Laboratorio</h1>
-      <p className="entradilla">Dibuja lo que quieras, traza palabras y mira su tabla. Aquí no se corrige nada.</p>
-      <div className="lab-cabecera">
-        <div className="pregunta">
-          <label>
-            Σ ={' '}
-            <input className="mono" value={sigma} onChange={(ev) => aplicarSigma(ev.target.value)} style={{ width: 160 }} />
-          </label>
-          <span className="nota">Símbolos separados por comas. Las transiciones ε se pueden usar siempre.</span>
-        </div>
-        <div className="grupo-fichero" title="Formato de la práctica P1a: «inicial q0», «finales q1 q2» y una transición «origen símbolo destino» por línea">
-          <button className="btn-borde" onClick={() => fichero.current?.click()}>
-            <IconoFichero subir /> Importar .txt
+      <p className="entradilla">Dibuja autómatas, prueba expresiones regulares y gramáticas, y pasa de unos a otros. Aquí no se corrige nada.</p>
+      <div className="pestanas" role="tablist">
+        {PESTANAS.map(([id, nombre]) => (
+          <button key={id} role="tab" aria-selected={pestana === id} className={pestana === id ? 'activa' : ''} onClick={() => setPestana(id)}>
+            {nombre}
           </button>
-          <button className="btn-borde" onClick={exportar} disabled={!a.estados.length}>
-            <IconoFichero /> Exportar .txt
-          </button>
-        </div>
-        <input
-          ref={fichero}
-          type="file"
-          accept=".txt,text/plain"
-          hidden
-          onChange={(ev) => {
-            importar(ev.target.files?.[0]);
-            ev.target.value = '';
-          }}
-        />
+        ))}
       </div>
-      {errorFichero && <p className="error-fichero">{errorFichero}</p>}
-      <Editor valor={a} onChange={setA} permiteEpsilon activos={activos ?? undefined} />
-      <div className="dos-col">
-        <Probador automata={a} onActivos={setActivos} />
-        <div>
-          <h3 className="sub">Tabla de transiciones</h3>
-          <TablaDelta automata={a} />
-          {a.estados.length > 0 && (
-            <p className="nota">
-              {e.total
-                ? 'Es un AFD con δ total.'
-                : e.esAFD
-                  ? `Es un AFD, pero le faltan ${e.huecos.length} transiciones para que δ sea total.`
-                  : e.iniciales !== 1
-                    ? 'Tiene que haber exactamente un estado inicial.'
-                    : 'Es un AFN.'}
-            </p>
-          )}
-        </div>
-      </div>
+      {pestana === 'er' && <PestanaSigma sigma={sigma} aplicar={aplicarSigma} />}
+      {pestana === 'er' && <LabER automata={a} alfabeto={a.alfabeto} alEditor={alEditor} />}
+      {pestana === 'gramatica' && <LabGramatica automata={a} alEditor={alEditor} />}
+      {pestana === 'automata' && (
+        <>
+          <div className="lab-cabecera">
+            <PestanaSigma sigma={sigma} aplicar={aplicarSigma} />
+            <div
+              className="grupo-fichero"
+              title="Formato de la práctica P1a: «inicial q0», «finales q1 q2» y una transición «origen símbolo destino» por línea"
+            >
+              <button className="btn-borde" onClick={() => fichero.current?.click()}>
+                <IconoFichero subir /> Importar .txt
+              </button>
+              <button className="btn-borde" onClick={exportar} disabled={!a.estados.length}>
+                <IconoFichero /> Exportar .txt
+              </button>
+            </div>
+            <input
+              ref={fichero}
+              type="file"
+              accept=".txt,text/plain"
+              hidden
+              onChange={(ev) => {
+                importar(ev.target.files?.[0]);
+                ev.target.value = '';
+              }}
+            />
+          </div>
+          {errorFichero && <p className="error-fichero">{errorFichero}</p>}
+          <Editor valor={a} onChange={setA} permiteEpsilon activos={activos ?? undefined} />
+          <div className="dos-col">
+            <Probador automata={a} onActivos={setActivos} />
+            <div>
+              <h3 className="sub">Tabla de transiciones</h3>
+              <TablaDelta automata={a} />
+              {a.estados.length > 0 && (
+                <p className="nota">
+                  {e.total
+                    ? 'Es un AFD con δ total.'
+                    : e.esAFD
+                      ? `Es un AFD, pero le faltan ${e.huecos.length} transiciones para que δ sea total.`
+                      : e.iniciales !== 1
+                        ? 'Tiene que haber exactamente un estado inicial.'
+                        : 'Es un AFN.'}
+                </p>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </main>
+  );
+}
+
+function PestanaSigma({ sigma, aplicar }: { sigma: string; aplicar: (t: string) => void }) {
+  return (
+    <div className="pregunta lab-sigma">
+      <label>
+        Σ = <input className="mono" value={sigma} onChange={(ev) => aplicar(ev.target.value)} style={{ width: 160 }} />
+      </label>
+      <span className="nota">Símbolos separados por comas. Es el mismo Σ para el autómata y las expresiones.</span>
+    </div>
   );
 }
 

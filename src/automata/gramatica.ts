@@ -476,3 +476,66 @@ export function tamano(g: Gramatica): Tamano {
   if (!generativos(g).has(g.S)) return 'vacio';
   return tieneCiclo(bienFormada(g)) ? 'infinito' : 'finito';
 }
+
+// ------------------------------------------------------------------ FNC
+
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** Un no terminal que no se usa todavía (null si se han acabado las letras). */
+export function ntLibre(usados: Iterable<string>): string | null {
+  const u = new Set(usados);
+  return [...LETRAS].find((c) => !u.has(c)) ?? null;
+}
+
+/**
+ * Pasa a FNC una gramática bien formada, como en clase: primero cada terminal
+ * de una regla larga se cambia por un no terminal X ::= a (se reutiliza uno que
+ * ya solo tenga esa regla) y después se agrupan los dos últimos símbolos en uno
+ * nuevo hasta que queden dos. Lanza ErrorGramatica si se acaban las letras.
+ */
+export function aFNC(g: Gramatica): Gramatica {
+  const P = g.P.map((r) => ({ ...r }));
+  const usados = new Set([...g.N]);
+  const nuevo = () => {
+    const X = ntLibre(usados);
+    if (!X) throw new ErrorGramatica('Se han acabado las letras para los no terminales nuevos.');
+    usados.add(X);
+    return X;
+  };
+  const deTerminal = new Map<string, string>();
+  for (const A of g.N) {
+    const suyas = g.P.filter((r) => r.izq === A);
+    if (A !== g.S && suyas.length === 1 && suyas[0].der.length === 1 && !esNT(suyas[0].der) && !deTerminal.has(suyas[0].der))
+      deTerminal.set(suyas[0].der, A);
+  }
+  const extra: Regla[] = [];
+  for (const r of P) {
+    if (r.der.length < 2) continue;
+    r.der = [...r.der]
+      .map((c) => {
+        if (esNT(c)) return c;
+        if (!deTerminal.has(c)) {
+          const X = nuevo();
+          deTerminal.set(c, X);
+          extra.push({ izq: X, der: c });
+        }
+        return deTerminal.get(c)!;
+      })
+      .join('');
+  }
+  const deSufijo = new Map<string, string>();
+  const partir = (der: string): string => {
+    if (der.length <= 2) return der;
+    const resto = der.slice(1);
+    if (!deSufijo.has(resto)) {
+      const X = nuevo();
+      deSufijo.set(resto, X);
+      extra.push({ izq: X, der: partir(resto) });
+    }
+    return der[0] + deSufijo.get(resto)!;
+  };
+  for (const r of P) r.der = partir(r.der);
+  const todas = [...P, ...extra];
+  const N = [...g.N, ...extra.map((r) => r.izq).filter((X, i, xs) => xs.indexOf(X) === i)];
+  return { ...g, N, P: todas };
+}

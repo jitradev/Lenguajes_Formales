@@ -307,3 +307,48 @@ input.ancho { flex: 1 1 260px; min-width: 0; }
 textarea.entrada-gram { flex: 1 1 260px; min-width: 0; font: 400 1rem var(--f-mono); padding: 7px 10px; border: 1px solid #d9c9c1; border-radius: 7px; background: #fff; color: var(--tinta); resize: vertical; line-height: 1.5; }
 textarea.entrada-gram:focus { outline: 2px solid var(--carmin); outline-offset: 1px; }
 .preguntas-ambigua { display: flex; flex-direction: column; gap: 8px; }
+
+/* ------------------------------------------------ laboratorio: pestañas */
+.pestanas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--linea); margin: 8px 0 18px; }
+.pestanas button {
+  background: none; border: none; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 8px 14px;
+  font: 500 0.95rem var(--f-txt); color: var(--grafito); cursor: pointer;
+}
+.pestanas button:hover { color: var(--carmin); }
+.pestanas button.activa { color: var(--carmin); border-bottom-color: var(--carmin); font-weight: 600; }
+.lab-sigma { margin-bottom: 4px; }
+.lab-pertenece { margin-top: 12px; }
+.sello.no { color: var(--carmin); background: var(--rojo-claro); }
+.veredicto-lab { margin: 12px 0 0; padding: 10px 14px; border-radius: 8px; font-size: 0.95rem; }
+.veredicto-lab.ok { background: var(--verde-claro); color: var(--verde); }
+.veredicto-lab.mal { background: var(--rojo-claro); color: var(--carmin-osc); }
+.veredicto-lab code { background: rgba(255, 255, 255, 0.7); }
+
+/* ------------------------------------------------ laboratorio: pasos */
+.pasos-lab { margin: 12px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; }
+.pasos-lab li::marker { color: var(--carmin); font-weight: 700; }
+.pasos-lab h3 { margin: 0 0 4px; }
+.pasos-lab p { margin: 0 0 6px; }
+.pasos-lab .nota.mono { font-size: 0.85rem; }
+.cambio { font-family: var(--f-mono); font-size: 0.88rem; }
+.cambio.quita { color: var(--carmin-osc); }
+.cambio.pone { color: var(--verde); }
+.ecuaciones {
+  display: inline-grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; font-family: var(--f-mono); font-size: 0.95rem;
+  background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 8px 14px; max-width: 100%; overflow-x: auto;
+}
+.ecuacion { display: contents; }
+.ecuacion .izq { text-align: right; font-weight: 600; }
+.ecuacion .flecha { color: var(--gris); }
+.ecuacion .der { overflow-wrap: anywhere; }
+.er-final { font-size: 1rem; overflow-wrap: anywhere; }
+
+/* ------------------------------------------------ laboratorio: gramáticas */
+.resumen-gram { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 16px 0 0; }
+.resumen-gram dt { color: var(--grafito); font-weight: 600; }
+.resumen-gram dd { margin: 0; }
+.palabras-lab { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+@media (max-width: 560px) {
+  .resumen-gram { grid-template-columns: 1fr; gap: 2px; }
+  .resumen-gram dd { margin-bottom: 8px; }
+}

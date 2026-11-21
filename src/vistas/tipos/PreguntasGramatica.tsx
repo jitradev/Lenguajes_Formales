@@ -36,7 +36,7 @@ const verRegla = (r: Regla) => `${r.izq} ::= ${verDer(r.der)}`;
 /** Longitud hasta la que se comparan los lenguajes, según el tamaño del alfabeto. */
 const hastaPorDefecto = (S: string[]) => (S.length <= 2 ? 8 : S.length === 3 ? 7 : 6);
 
-function leer(texto: string, S: string[]): Gramatica | string {
+function leer(texto: string, S?: string[]): Gramatica | string {
   try {
     return parsearGramatica(texto, S);
   } catch (e) {
@@ -226,14 +226,14 @@ const Chips = ({ botones, insertar }: { botones: string[]; insertar: (c: string)
 );
 
 /** Campo para escribir una gramática, con vista previa de las palabras que genera. */
-export function EntradaGramatica({ valor, onChange, alfabeto }: { valor: string; onChange: (v: string) => void; alfabeto: string[] }) {
+export function EntradaGramatica({ valor, onChange, alfabeto }: { valor: string; onChange: (v: string) => void; alfabeto?: string[] }) {
   const { ref, insertar } = useInsertar<HTMLTextAreaElement>(valor, onChange);
   let vista: React.ReactNode = null;
   if (valor.trim()) {
     const g = leer(valor, alfabeto);
     if (typeof g === 'string') vista = <p className="vista-er mal">{g}</p>;
     else if (esTipo2(g, false)) {
-      const ws = lenguajeHasta(g, Math.min(hastaPorDefecto(alfabeto), 6));
+      const ws = lenguajeHasta(g, Math.min(hastaPorDefecto(alfabeto ?? g.T), 6));
       vista = (
         <p className="vista-er">
           {ws.length ? (
@@ -269,7 +269,7 @@ export function EntradaGramatica({ valor, onChange, alfabeto }: { valor: string;
   );
 }
 
-function EntradaDerivacion({ valor, onChange, placeholder }: { valor: string; onChange: (v: string) => void; placeholder: string }) {
+export function EntradaDerivacion({ valor, onChange, placeholder }: { valor: string; onChange: (v: string) => void; placeholder: string }) {
   const { ref, insertar } = useInsertar<HTMLInputElement>(valor, onChange);
   return (
     <div className="entrada-er-fila">

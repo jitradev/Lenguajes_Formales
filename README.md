@@ -15,7 +15,7 @@ Aplicación web, **solo frontend** (React + Vite + TypeScript), para que el alum
 | 1.3 | **Trazar** un AFN y **cierres ε** | Conjunto de estados al terminar, aceptación y E(R) |
 | 1.3 | **AFN → AFD** | La tabla de subconjuntos casilla a casilla (incluida la fila ∅), el AFD dibujado y, si se pide, el número de estados del mínimo |
 
-Los ejercicios son los de las tandas de práctica de cada tema (1.1 y extra, 1.2 y 1.3) con los mismos autómatas y enunciados. Además hay un **laboratorio** con lienzo libre, probador de palabras y tabla δ.
+Los ejercicios son los de las tandas de práctica de cada tema (1.1 y extra, 1.2 y 1.3) con los mismos autómatas y enunciados. Además hay un **laboratorio** para practicar libremente (más abajo).
 
 ### Bloque 2 · Expresiones regulares
 
@@ -49,6 +49,18 @@ Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los do
 | **Tipo de Chomsky** y **vacío, finito o infinito** | Preguntas de opción; las pruebas comprueban cada respuesta con el algoritmo |
 
 Las gramáticas se escriben con una regla por línea (o separadas por `;` o comas), `::=` (o `→`), `|` y `ε`. Los no terminales van en mayúscula y la primera regla es la del axioma. El motor está en `src/automata/gramatica.ts` y sigue los criterios del pptx (por ejemplo, `S ::= ε` solo vale en tipo 3 si `S` no aparece a la derecha).
+
+### Laboratorio
+
+Aquí no se corrige nada. Tiene tres pestañas que comparten el autómata del editor y Σ:
+
+| Pestaña | Qué hace |
+|---|---|
+| **Autómata** | Lienzo libre, probador de palabras, tabla δ e importar o exportar en el formato de la práctica P1a |
+| **Expresiones regulares** | Palabras que genera una ER, pertenencia, equivalencia con otra ER o con el autómata (con la palabra que los distingue), llevar al editor el AFN-ε de Thompson o el AFD mínimo, y sacar la ER del autómata con ecuaciones y el lema de Arden, paso a paso |
+| **Gramáticas** | Tipo de Chomsky, palabras que genera, si el lenguaje es vacío, finito o infinito, comprobar derivaciones, buscar una palabra ambigua, limpiar, quitar reglas ε y redenominaciones y pasar a FNC paso a paso, y convertir entre gramática regular y autómata |
+
+Las conversiones están en `src/automata/regular.ts`, y `aFNC` en `gramatica.ts`. `regular.test.ts` comprueba con autómatas y gramáticas aleatorios que ninguna cambia el lenguaje.
 
 ### El editor
 
