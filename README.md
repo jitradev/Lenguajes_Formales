@@ -35,6 +35,21 @@ El tema 2.2 tiene las actividades, el ejercicio de clase y los dos para casa del
 
 Las expresiones se escriben con la notación de clase: `|` o `+` para la unión, `*`, `⁺` (clausura positiva), `?`, `ε` y `∅`. El campo tiene botones para los símbolos que no están en el teclado.
 
+### Bloque 3 · Gramáticas
+
+Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los dos decks son del Bloque III). Cada tema tiene las actividades, preguntas y ejercicios de clase y de casa del deck y los diez ejercicios de su tanda.
+
+| Tipo de pregunta | Qué comprueba |
+|---|---|
+| **Escribir la gramática** (`k: 'gramatica'`) | Que genere las mismas palabras que la referencia hasta cierta longitud (da la más corta que sobra o falta) y, si se pide, que sea lineal por la derecha, por la izquierda, en FNC o no ambigua |
+| **Reglas** (`'reglas'`) | El resultado exacto de un algoritmo (paso 1 de LD ↔ LI, limpiar, quitar ε, quitar redenominaciones, bien formada), sin importar el orden |
+| **Derivación** (`'derivacion'`) | Que cada paso aplique una regla (por la izquierda, si se pide) y llegue a la palabra pedida o a una de la longitud pedida |
+| **Ambigua** (`'ambigua'`) | Dos derivaciones por la izquierda distintas de la misma palabra |
+| **Símbolos** (`'simbolos'`) | Los símbolos marcados en una pasada (generativos, accesibles, anulables…) |
+| **Tipo de Chomsky** y **vacío, finito o infinito** | Preguntas de opción; las pruebas comprueban cada respuesta con el algoritmo |
+
+Las gramáticas se escriben con una regla por línea (o separadas por `;` o comas), `::=` (o `→`), `|` y `ε`. Los no terminales van en mayúscula y la primera regla es la del axioma. El motor está en `src/automata/gramatica.ts` y sigue los criterios del pptx (por ejemplo, `S ::= ε` solo vale en tipo 3 si `S` no aparece a la derecha).
+
 ### El editor
 
 - Herramientas: **Mover** (M), **Estado** (E), **Transición** (T), **Borrar** (B).
@@ -74,9 +89,7 @@ En los de **diseñar**, el lenguaje correcto se da con una expresión regular (`
 
 Los del bloque 2 son casi todos de tipo `preguntas`: una lista de preguntas (`k: 'er'`, `'equiv'`, `'conjunto'`, `'contraejemplo'`…) que se corrigen a la vez. Las preguntas `er` y `contraejemplo` necesitan su predicado en `src/automata/er.test.ts`, y ese mismo fichero comprueba las respuestas contra las soluciones del material.
 
-## Bloque 3
-
-`src/ejercicios/registro.ts` tiene el bloque 3 como «próximamente». Para activarlo hay que añadir sus tipos en `src/ejercicios/tipos.ts`, su vista en `src/vistas/tipos/` enlazada en `src/vistas/EjercicioPagina.tsx`, y crear `src/ejercicios/bloque3/...` con el bloque marcado como `disponible: true`.
+Los del bloque 3 se comprueban en `src/automata/tema3.test.ts`: cada respuesta de reglas, símbolos, tipo, tamaño, conjunto o expresión se recalcula con los algoritmos, y cada pregunta de escribir o derivar necesita una solución en `SOL` que la corrección tiene que aceptar.
 
 ## Limitaciones conocidas
 

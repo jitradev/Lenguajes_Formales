@@ -1,4 +1,5 @@
-import { Lenguaje } from '../ejercicios/tipos';
+import { Lenguaje, LenguajeG } from '../ejercicios/tipos';
+import { G, lenguajeHasta } from './gramatica';
 import { ErrorER, erAAutomata, Nodo, nodoAAutomata, parsearER, simbolosDe } from './er';
 import { aAFD, aceptaAFD, desdeCompacto } from './nucleo';
 import { AFD } from './tipos';
@@ -107,4 +108,22 @@ export function enCierre(A: string[], w: string): boolean {
   const ok = [true];
   for (let i = 1; i <= w.length; i++) ok[i] = A.some((x) => x.length > 0 && x.length <= i && ok[i - x.length] && w.slice(i - x.length, i) === x);
   return ok[w.length];
+}
+
+/** Todas las palabras sobre S de longitud ≤ n, en orden. */
+export function todasHasta(S: string[], n: number): string[] {
+  const res = [''];
+  let capa = [''];
+  for (let k = 1; k <= n; k++) {
+    capa = capa.flatMap((w) => S.map((s) => w + s));
+    for (const w of capa) res.push(w);
+  }
+  return res;
+}
+
+/** Las palabras de longitud ≤ n de un lenguaje de referencia del bloque 3. */
+export function palabrasHasta(l: LenguajeG, S: string[], n: number): string[] {
+  if ('gramatica' in l) return lenguajeHasta(G(l.gramatica), n);
+  const m = afdDeLenguaje(l, S);
+  return todasHasta(S, n).filter((w) => aceptaAFD(m, [...w]));
 }

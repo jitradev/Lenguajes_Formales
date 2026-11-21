@@ -9,8 +9,10 @@ import { EjPreguntas, Pregunta } from '../../ejercicios/tipos';
 import { useBorrador } from '../../progreso';
 import { Seccion, SiNo } from '../comun';
 import { EntradaER } from '../EntradaER';
+import { CampoGramatica, corregirGramatica, esPreguntaG, RespAmbigua, vacioDeG, VistaGramatica } from './PreguntasGramatica';
+import { parsearGramatica } from '../../automata/gramatica';
 
-type Respuesta = string | number | boolean | null | { eq: boolean | null; w: string } | { si: string; no: string };
+type Respuesta = string | number | boolean | null | { eq: boolean | null; w: string } | { si: string; no: string } | RespAmbigua;
 
 const P = ({ w }: { w: string }) => <code className="palabra">{w || EPS}</code>;
 const lista = (ws: string[]) =>
@@ -51,8 +53,9 @@ export interface Correccion {
 }
 
 /** Corrige una pregunta. Es una función pura para poder probarla. */
-export function corregir(p: Pregunta, alfabeto: string[], r: Respuesta | undefined): Correccion {
+export function corregir(p: Pregunta, alfabeto: string[], r: Respuesta | undefined, gramatica?: string): Correccion {
   const S = p.alfabeto ?? alfabeto;
+  if (esPreguntaG(p)) return corregirGramatica(p, S, r, gramatica);
   const mal = (titulo: string, detalle?: React.ReactNode): Correccion => ({ ok: false, lineas: [{ nivel: 'mal', titulo, detalle }] });
   const vacia = (titulo = 'Falta la respuesta.'): Correccion => ({ ok: false, lineas: [{ nivel: 'aviso', titulo }] });
   const bien = (titulo: string, detalle?: React.ReactNode): Correccion => ({
@@ -183,7 +186,7 @@ export function corregir(p: Pregunta, alfabeto: string[], r: Respuesta | undefin
 }
 
 const vacioDe = (p: Pregunta): Respuesta =>
-  p.k === 'equiv' ? { eq: null, w: '' } : p.k === 'palabras' ? { si: '', no: '' } : p.k === 'opcion' || p.k === 'sino' ? null : '';
+  esPreguntaG(p) ? vacioDeG(p) : p.k === 'equiv' ? { eq: null, w: '' } : p.k === 'palabras' ? { si: '', no: '' } : p.k === 'opcion' || p.k === 'sino' ? null : '';
 
 export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () => void }) {
   const [resp, setResp] = useBorrador<Respuesta[]>(ej.id, 'respuestas', () => ej.preguntas.map(vacioDe));
@@ -195,7 +198,7 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
   };
 
   const comprobar = () => {
-    const c = ej.preguntas.map((p, i) => corregir(p, ej.alfabeto, valor(i)));
+    const c = ej.preguntas.map((p, i) => corregir(p, ej.alfabeto, valor(i), ej.gramatica));
     setCorr(c);
     if (c.every((x) => x.ok)) onResuelto();
   };
@@ -209,6 +212,11 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
           <FiguraConTabla automata={dado} tabla={<TablaDelta automata={dado} />}>
             <VistaAutomata automata={dado} />
           </FiguraConTabla>
+        </Seccion>
+      )}
+      {ej.gramatica && (
+        <Seccion titulo="La gramática">
+          <VistaGramatica texto={ej.gramatica} />
         </Seccion>
       )}
       <Seccion titulo="Tus respuestas">
@@ -227,7 +235,11 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
                 <TextoPregunta p={p} />
                 {p.alfabeto && <span className="sigma-preg">Σ = {'{'}{p.alfabeto.join(', ')}{'}'}</span>}
               </div>
-              <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
+              {esPreguntaG(p) ? (
+                <CampoGramatica p={p} valor={valor(i)} onChange={(v) => cambiar(i, v as Respuesta)} alfabeto={p.alfabeto ?? ej.alfabeto} axioma={axiomaDe(p, ej.gramatica)} />
+              ) : (
+                <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
+              )}
               {corr[i] && <Informe lineas={corr[i]!.lineas} titulo="" />}
             </li>
           ))}
@@ -247,7 +259,19 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
   );
 }
 
+const axiomaDe = (p: Pregunta, gramatica?: string) => {
+  const t = ('gramatica' in p && typeof p.gramatica === 'string' ? p.gramatica : undefined) ?? gramatica;
+  return t ? parsearGramatica(t).S : 'S';
+};
+
 function TextoPregunta({ p }: { p: Pregunta }) {
+  if ((p.k === 'derivacion' || p.k === 'ambigua') && p.gramatica)
+    return (
+      <>
+        {p.texto && <Rico texto={p.texto} />}
+        <VistaGramatica texto={p.gramatica} />
+      </>
+    );
   if (p.texto) return <Rico texto={p.texto} />;
   if (p.k === 'equiv')
     return (

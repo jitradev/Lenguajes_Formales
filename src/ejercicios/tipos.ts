@@ -104,7 +104,13 @@ interface PreguntaBase {
   explicacion?: string;
 }
 
-/** Las preguntas sueltas de los ejercicios del bloque 2. */
+/** Lenguaje de referencia de las preguntas de gramáticas: también una gramática. */
+export type LenguajeG = Lenguaje | { gramatica: string };
+
+/** Forma que se exige a la gramática que escribe el alumno. */
+export type FormaG = 'LD' | 'LI' | 'FNC' | 'noAmbigua';
+
+/** Las preguntas sueltas de los ejercicios de los bloques 2 y 3. */
 export type Pregunta = PreguntaBase &
   (
     | { k: 'er'; lenguaje: Lenguaje } // escribir una expresión para el lenguaje
@@ -117,6 +123,12 @@ export type Pregunta = PreguntaBase &
     | { k: 'sino'; valor: boolean }
     | { k: 'corta'; er: string } // una palabra de longitud mínima
     | { k: 'parentesis'; er: string } // reescribir con los paréntesis que dicen a qué se aplica cada operador
+    // bloque 3: gramáticas
+    | { k: 'gramatica'; lenguaje: LenguajeG; forma?: FormaG; hasta?: number } // escribir una gramática que genere el lenguaje
+    | { k: 'reglas'; valor: string } // el resultado exacto de un algoritmo (limpiar, quitar ε…), sin importar el orden
+    | { k: 'derivacion'; gramatica?: string; palabra?: string; longitud?: number; izquierda?: boolean } // derivar una sentencia
+    | { k: 'ambigua'; gramatica?: string; palabra?: string } // dos derivaciones por la izquierda distintas de la misma palabra
+    | { k: 'simbolos'; valor: string[] } // un conjunto de símbolos (no terminales marcados en una pasada…)
   );
 
 /** Varias preguntas sobre expresiones y lenguajes que se corrigen a la vez. */
@@ -126,6 +138,8 @@ export interface EjPreguntas extends Base {
   preguntas: Pregunta[];
   /** Autómata que se enseña antes de las preguntas (tema 2.2: del autómata a la expresión). */
   dado?: AutomataCompacto;
+  /** Gramática que se enseña antes de las preguntas (bloque 3). Es la de las derivaciones si la pregunta no trae otra. */
+  gramatica?: string;
 }
 
 export type Ejercicio = EjDisenar | EjAnalizar | EjEquivalencia | EjMinimizar | EjTrazar | EjCierres | EjAFNaAFD | EjPertenencia | EjPreguntas;

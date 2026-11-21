@@ -296,3 +296,14 @@ input.ancho { flex: 1 1 260px; min-width: 0; }
 .pertenencia td { padding: 0; }
 .casilla { display: grid; place-items: center; padding: 8px 14px; cursor: pointer; }
 .casilla input { width: 18px; height: 18px; cursor: pointer; }
+
+/* ------------------------------------------------ gramáticas (bloque 3) */
+.gramatica { display: inline-grid; grid-template-columns: auto auto 1fr; gap: 2px 10px; font-family: var(--f-mono); font-size: 1rem; background: var(--papel); border: 1px solid var(--linea); border-radius: var(--radio); padding: 10px 16px; max-width: 100%; overflow-x: auto; }
+.gramatica .regla { display: contents; }
+.gramatica .izq { text-align: right; font-weight: 600; }
+.gramatica .flecha { color: var(--gris); }
+.gramatica .der { white-space: pre-wrap; }
+.pregunta-texto .gramatica { flex-basis: 100%; justify-self: start; width: fit-content; }
+textarea.entrada-gram { flex: 1 1 260px; min-width: 0; font: 400 1rem var(--f-mono); padding: 7px 10px; border: 1px solid #d9c9c1; border-radius: 7px; background: #fff; color: var(--tinta); resize: vertical; line-height: 1.5; }
+textarea.entrada-gram:focus { outline: 2px solid var(--carmin); outline-offset: 1px; }
+.preguntas-ambigua { display: flex; flex-direction: column; gap: 8px; }
