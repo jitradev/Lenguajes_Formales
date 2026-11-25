@@ -9,7 +9,7 @@ import { EjPreguntas, Pregunta } from '../../ejercicios/tipos';
 import { useBorrador } from '../../progreso';
 import { Seccion, SiNo } from '../comun';
 import { EntradaER } from '../EntradaER';
-import { CampoGramatica, corregirGramatica, esPreguntaG, RespAmbigua, vacioDeG, VistaGramatica } from './PreguntasGramatica';
+import { CampoGramatica, corregirGramatica, esPreguntaG, RespAmbigua, vacioDeG, VistaEjemploDerivacion, VistaGramatica } from './PreguntasGramatica';
 import { parsearGramatica } from '../../automata/gramatica';
 
 type Respuesta = string | number | boolean | null | { eq: boolean | null; w: string } | { si: string; no: string } | RespAmbigua;
@@ -203,6 +203,8 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
     if (c.every((x) => x.ok)) onResuelto();
   };
   const hechas = corr.filter((c) => c?.ok).length;
+  // Las palabras que se piden derivar en el ejercicio: los ejemplos no pueden usarlas.
+  const pedidas = useMemo(() => ej.preguntas.flatMap((p) => ((p.k === 'derivacion' || p.k === 'ambigua') && p.palabra ? [p.palabra] : [])), [ej]);
   const dado = useMemo(() => (ej.dado ? desdeCompacto(ej.dado) : null), [ej]);
 
   return (
@@ -235,11 +237,13 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
                 <TextoPregunta p={p} />
                 {p.alfabeto && <span className="sigma-preg">Σ = {'{'}{p.alfabeto.join(', ')}{'}'}</span>}
               </div>
+              {(p.k === 'derivacion' || p.k === 'ambigua') && gramaticaDe(p, ej.gramatica) && <VistaEjemploDerivacion p={p} gramatica={gramaticaDe(p, ej.gramatica)!} pedidas={pedidas} />}
               {esPreguntaG(p) ? (
                 <CampoGramatica p={p} valor={valor(i)} onChange={(v) => cambiar(i, v as Respuesta)} alfabeto={p.alfabeto ?? ej.alfabeto} axioma={axiomaDe(p, ej.gramatica)} />
               ) : (
                 <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
               )}
+              <AyudaFormato p={p} />
               {corr[i] && <Informe lineas={corr[i]!.lineas} titulo="" />}
             </li>
           ))}
@@ -259,10 +263,61 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
   );
 }
 
+/** La gramática de una pregunta: la suya o, si no tiene, la del ejercicio. */
+const gramaticaDe = (p: Pregunta, gramatica?: string) => ('gramatica' in p && typeof p.gramatica === 'string' ? p.gramatica : undefined) ?? gramatica;
+
 const axiomaDe = (p: Pregunta, gramatica?: string) => {
-  const t = ('gramatica' in p && typeof p.gramatica === 'string' ? p.gramatica : undefined) ?? gramatica;
+  const t = gramaticaDe(p, gramatica);
   return t ? parsearGramatica(t).S : 'S';
 };
+
+const FORMAS: Record<string, string> = {
+  LD: ' Tiene que ser lineal por la derecha: reglas A ::= aB o A ::= a.',
+  LI: ' Tiene que ser lineal por la izquierda: reglas A ::= Ba o A ::= a.',
+  FNC: ' Tiene que estar en FNC: reglas A ::= BC o A ::= a, y S ::= ε si hace falta.',
+  noAmbigua: ' No puede ser ambigua.',
+};
+
+const GRAMATICA = 'Una línea por no terminal, como S ::= aS | b, con las alternativas separadas por |. Los no terminales van en mayúscula y la primera línea es la del axioma. ε, ::= y | tienen botón.';
+
+/** Cómo se escribe la respuesta de cada clase de pregunta. */
+function ayuda(p: Pregunta): string | null {
+  switch (p.k) {
+    case 'er':
+      return 'Una expresión regular: | o + para la unión, * para el cierre y paréntesis para agrupar. ε y ∅ tienen botón. Debajo verás las primeras palabras que genera.';
+    case 'parentesis':
+      return 'La misma expresión, con paréntesis alrededor de cada operación para que se vea a qué se aplica cada operador.';
+    case 'equiv':
+      return 'Elige sí o no. Si no son iguales, escribe una palabra que esté en una y no en la otra (vacío = ε).';
+    case 'contraejemplo':
+      return p.sentido === 'falta' ? 'Una palabra del lenguaje que la expresión no genere.' : 'Una palabra que la expresión genere y no sea del lenguaje.';
+    case 'palabras':
+      return 'Palabras separadas por comas. ε es la palabra vacía.';
+    case 'conjunto':
+      return 'Las palabras separadas por comas, con o sin llaves: {ε, a, ab}. Para el conjunto vacío, escribe ∅ o {}.';
+    case 'numero':
+      return 'Un número entero.';
+    case 'corta':
+      return 'Una sola palabra. ε es la palabra vacía.';
+    case 'simbolos':
+      return 'Los símbolos separados por comas, con o sin llaves: {A, B}. Si no hay ninguno, pulsa ∅.';
+    case 'gramatica':
+      return GRAMATICA + (p.forma ? FORMAS[p.forma] : '') + ' Se corrige comparando las palabras que genera.';
+    case 'reglas':
+      return GRAMATICA + ' Escribe todas las reglas que quedan; el orden da igual.';
+    case 'derivacion':
+      return `Las formas sentenciales desde el axioma hasta la palabra, separadas por ⇒ (o =>), aplicando una regla en cada paso${p.izquierda ? ' y siempre al no terminal de más a la izquierda' : ''}.`;
+    case 'ambigua':
+      return 'Dos derivaciones distintas de la misma palabra, las dos por la izquierda: en cada paso se cambia el no terminal de más a la izquierda. Las formas van separadas por ⇒.';
+    default:
+      return null;
+  }
+}
+
+function AyudaFormato({ p }: { p: Pregunta }) {
+  const t = ayuda(p);
+  return t ? <p className="ayuda-formato">{t}</p> : null;
+}
 
 function TextoPregunta({ p }: { p: Pregunta }) {
   if ((p.k === 'derivacion' || p.k === 'ambigua') && p.gramatica)

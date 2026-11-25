@@ -539,3 +539,42 @@ export function aFNC(g: Gramatica): Gramatica {
   const N = [...g.N, ...extra.map((r) => r.izq).filter((X, i, xs) => xs.indexOf(X) === i)];
   return { ...g, N, P: todas };
 }
+
+// ------------------------------------------------- derivación de ejemplo
+
+/**
+ * Una derivación corta de alguna palabra que no cumpla `evitar`, para enseñar
+ * cómo se escribe. En una gramática de libre contexto es por la izquierda; en
+ * las demás se sustituye cualquier parte izquierda. Busca a lo ancho y prefiere
+ * derivaciones de al menos tres pasos y palabras de al menos dos símbolos, que se
+ * entienden mejor que una de un paso.
+ * Devuelve las formas, de la del axioma a la palabra, o null si no encuentra.
+ */
+export function derivacionEjemplo(g: Gramatica, evitar: (w: string) => boolean = () => false, maxLong = 9, maxNodos = 20000): string[] | null {
+  const libre = esTipo2(g, false);
+  const pasos = (f: string): string[] => {
+    if (!libre) return sucesores(g, f);
+    const i = [...f].findIndex(esNT);
+    return g.P.filter((r) => r.izq === f[i]).map((r) => f.slice(0, i) + r.der + f.slice(i + 1));
+  };
+  const terminales = (f: string) => [...f].filter((c) => !esNT(c)).length;
+  const previo = new Map<string, string | null>([[g.S, null]]);
+  const cola = [g.S];
+  let reserva: string | null = null;
+  const camino = (f: string) => {
+    const res = [f];
+    for (let x = previo.get(f); x !== null && x !== undefined; x = previo.get(x)) res.unshift(x);
+    return res;
+  };
+  for (let i = 0; i < cola.length && previo.size < maxNodos; i++)
+    for (const h of pasos(cola[i])) {
+      if (previo.has(h) || terminales(h) > maxLong || h.length > maxLong + 4) continue;
+      previo.set(h, cola[i]);
+      if ([...h].some(esNT)) cola.push(h);
+      else if (!evitar(h)) {
+        if (camino(h).length >= 4 && h.length >= 2) return camino(h);
+        reserva ??= h;
+      }
+    }
+  return reserva === null ? null : camino(reserva);
+}

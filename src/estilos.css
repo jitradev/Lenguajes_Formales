@@ -306,6 +306,13 @@ input.ancho { flex: 1 1 260px; min-width: 0; }
 .pregunta-texto .gramatica { flex-basis: 100%; justify-self: start; width: fit-content; }
 textarea.entrada-gram { flex: 1 1 260px; min-width: 0; font: 400 1rem var(--f-mono); padding: 7px 10px; border: 1px solid #d9c9c1; border-radius: 7px; background: #fff; color: var(--tinta); resize: vertical; line-height: 1.5; }
 textarea.entrada-gram:focus { outline: 2px solid var(--carmin); outline-offset: 1px; }
+.ayuda-formato { margin: -2px 0 0; font-size: 0.82rem; color: var(--gris); line-height: 1.4; }
+.ejemplo-deriv {
+  display: flex; flex-direction: column; gap: 4px; background: var(--ambar-claro); border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; color: var(--grafito);
+}
+.ejemplo-deriv .ejemplo-titulo { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--quemado); }
+.ejemplo-deriv .ejemplo-formas { background: rgba(255, 255, 255, 0.75); font-size: 0.95rem; padding: 4px 8px; align-self: flex-start; overflow-wrap: anywhere; }
+.ejemplo-deriv .nota { font-size: 0.8rem; }
 .preguntas-ambigua { display: flex; flex-direction: column; gap: 8px; }
 
 /* ------------------------------------------------ laboratorio: pestañas */

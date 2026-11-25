@@ -1,10 +1,11 @@
 // Las preguntas del bloque 3 (gramáticas): corrección y campos. Las usa Preguntas.tsx.
 
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   agrupar,
   arboles,
   comprobarDerivacion,
+  derivacionEjemplo,
   ErrorGramatica,
   esFNC,
   esLD,
@@ -313,4 +314,54 @@ export function CampoGramatica({ p, valor, onChange, alfabeto, axioma }: { p: Pr
         </div>
       );
   }
+}
+
+// ------------------------------------------------- derivación de ejemplo
+
+const OTRA = 'S ::= aSb | ab';
+
+export interface EjemploDerivacion {
+  formas: string[];
+  /** La gramática del ejemplo si no es la de la pregunta. */
+  otra?: string;
+  izquierda: boolean;
+}
+
+/**
+ * Una derivación ya hecha para enseñar cómo se escribe, con la gramática de la
+ * pregunta y otra palabra: nunca una que se pida en el ejercicio (`pedidas`),
+ * ni una de la longitud pedida, ni (en ambigüedad) una palabra ambigua. Si no hay ninguna, o la única es de
+ * un solo paso, se usa una gramática aparte.
+ */
+export function ejemploDerivacion(p: Extract<PreguntaG, { k: 'derivacion' | 'ambigua' }>, gramatica: string, pedidas: string[] = []): EjemploDerivacion {
+  const g = parsearGramatica(gramatica);
+  const libre = esTipo2(g, false);
+  const evitar = (w: string) =>
+    w === p.palabra || pedidas.includes(w) || (p.k === 'derivacion' && p.longitud !== undefined && w.length === p.longitud) || (p.k === 'ambigua' && libre && arboles(g, w) > 1);
+  const formas = derivacionEjemplo(g, evitar);
+  if (formas && formas.length >= 3) return { formas, izquierda: libre };
+  return { formas: derivacionEjemplo(parsearGramatica(OTRA), (w) => w.length < 6)!, otra: OTRA, izquierda: true };
+}
+
+export function VistaEjemploDerivacion({ p, gramatica, pedidas }: { p: Extract<PreguntaG, { k: 'derivacion' | 'ambigua' }>; gramatica: string; pedidas: string[] }) {
+  const e = useMemo(() => ejemploDerivacion(p, gramatica, pedidas), [p, gramatica, pedidas]);
+  const w = verDer(e.formas[e.formas.length - 1]);
+  return (
+    <div className="ejemplo-deriv">
+      <span className="ejemplo-titulo">Ejemplo</span>
+      <span>
+        {e.otra ? (
+          <>
+            Con otra gramática, <code>{e.otra}</code>, la derivación{e.izquierda ? ' por la izquierda' : ''} de <code>{w}</code> se escribe así:
+          </>
+        ) : (
+          <>
+            Con esta gramática y otra palabra, <code>{w}</code>, la derivación{e.izquierda ? ' por la izquierda' : ''} se escribe así:
+          </>
+        )}
+      </span>
+      <code className="ejemplo-formas">{e.formas.map(verDer).join(' ⇒ ')}</code>
+      {e.izquierda && <span className="nota">En cada paso se cambia el no terminal de más a la izquierda.</span>}
+    </div>
+  );
 }
