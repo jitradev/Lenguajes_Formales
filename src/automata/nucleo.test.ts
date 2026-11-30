@@ -82,7 +82,6 @@ const PRED: Record<string, (w: string) => boolean> = {
   '2.1-30': (w) => [...w].filter((c) => c === 'a').length % 2 === 0,
   '2.1-31': (w) => w.endsWith('abb'),
   '2.2-06': (w) => /^a(ba)*$/.test(w),
-  '3.1-19': (w) => w.endsWith('ab'),
 };
 
 describe('lenguajes de referencia', () => {

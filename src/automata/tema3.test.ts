@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tema31, TIPOS } from '../ejercicios/bloque3/tema31';
-import { CLASE_32, tema32, TAMANOS } from '../ejercicios/bloque3/tema32';
+import { CLASE_32, tema32 } from '../ejercicios/bloque3/tema32';
 import { EjPreguntas, Pregunta } from '../ejercicios/tipos';
 import { corregir } from '../vistas/tipos/Preguntas';
 import {
@@ -45,7 +45,6 @@ const gramDe = (clave: string) => {
 const entreComillas = (p: Pregunta) => G(p.texto!.match(/`([^`]+)`/)![1]);
 const cuenta = (w: string, c: string) => [...w].filter((x) => x === c).length;
 const iguales = (a: Gramatica, b: Gramatica) => mismasReglas(a, b).sobran.length === 0 && mismasReglas(a, b).faltan.length === 0;
-const sobreS = (clave: string) => preg(clave).alfabeto ?? ej(clave.split(':')[0]).alfabeto;
 
 describe('motor de gramáticas', () => {
   it('lee reglas con «::=», «→», «;», comas y saltos de línea', () => {
@@ -110,31 +109,17 @@ describe('cada gramática de los ejercicios se puede leer', () => {
   });
 });
 
-describe('tipo y tamaño', () => {
+describe('tipo', () => {
   it('cada «¿de qué tipo es?» coincide con la definición', () => {
     for (const e of EJS)
       if (e.tipo === 'preguntas')
         for (const p of e.preguntas)
           if (p.k === 'opcion' && p.opciones === TIPOS) expect(TIPOS[['3LD', '3LI', '2', '1', '0'].indexOf(tipoChomsky(entreComillas(p)))], `${e.id} ${p.texto}`).toBe(p.opciones[p.correcta]);
   });
-  it('cada «¿vacío, finito o infinito?» coincide con el algoritmo', () => {
-    for (const e of EJS)
-      if (e.tipo === 'preguntas')
-        for (const p of e.preguntas)
-          if (p.k === 'opcion' && p.opciones === TAMANOS) expect(['vacio', 'finito', 'infinito'].indexOf(tamano(entreComillas(p))), `${e.id} ${p.texto}`).toBe(p.correcta);
-  });
 });
 
 // La gramática de la que sale cada respuesta de los ejercicios.
-const DE_TEXTO = (clave: string) => entreComillas(preg(clave));
-const FUENTE: Record<string, () => Gramatica> = {
-  '3.2-03:1': () => DE_TEXTO('3.2-03:0'),
-  '3.2-03:3': () => DE_TEXTO('3.2-03:2'),
-  '3.2-03:5': () => DE_TEXTO('3.2-03:4'),
-  '3.2-13:1': () => DE_TEXTO('3.2-13:0'),
-  '3.2-13:3': () => DE_TEXTO('3.2-13:2'),
-};
-const fuente = (clave: string) => (FUENTE[clave] ?? (() => gramDe(clave)))();
+const fuente = (clave: string) => gramDe(clave);
 
 describe('lenguajes', () => {
   it('cada «escribe la expresión» describe el lenguaje de la gramática', () => {
@@ -158,45 +143,36 @@ describe('lenguajes', () => {
           if (p.k !== 'conjunto') return;
           const clave = `${e.id}:${i}`;
           const g = fuente(clave);
-          if (clave === '3.1-13:2') expect(lenguajeHasta(g, 4)).toEqual(p.valor);
-          else if (clave === '3.1-15:0') expect(lenguajeHasta(g, 12).slice(0, 3)).toEqual(p.valor);
-          else {
-            expect(tamano(g), clave).toBe('finito');
-            expect(lenguajeHasta(g, 12), clave).toEqual(p.valor);
-          }
+          expect(tamano(g), clave).toBe('finito');
+          expect(lenguajeHasta(g, 12), clave).toEqual(p.valor);
         });
   });
   it('las descripciones elegidas', () => {
     const Ls = (clave: string, n = 10) => lenguajeHasta(gramDe(clave), n);
     const pred = (clave: string, S: string[], f: (w: string) => boolean, n = 10) => expect(Ls(clave, n), clave).toEqual(todasHasta(S, n).filter(f));
-    pred('3.1-12:1', ['a', 'b'], (w) => w.length > 0 && cuenta(w, 'a') === cuenta(w, 'b'));
-    pred('3.1-14:2', ['a', 'b'], (w) => w === [...w].reverse().join(''));
-    pred('3.1-15:1', ['a', 'b'], (w) => /^a+b+$/.test(w) && 2 * cuenta(w, 'a') === cuenta(w, 'b'), 12);
-    pred('3.2-19:1', ['a', 'b', 'c', 'd'], (w) => /^a*bc*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'c'), 7);
+    pred('3.1-17:1', ['a', 'b'], (w) => w.length > 0 && cuenta(w, 'a') === cuenta(w, 'b'));
+    pred('3.1-20:2', ['a', 'b'], (w) => /^a*b*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'b'));
+    pred('3.2-14:1', ['a', 'b', 'c', 'd'], (w) => /^a*bc*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'c'), 7);
     expect(lenguajeGeneral(G('S ::= abc | aBSc; Ba ::= aB; Bb ::= bb'), 9)).toEqual(['abc', 'aabbcc', 'aaabbbccc']);
     expect(lenguajeGeneral(G('S ::= aAc; aA ::= aaAc | ab'), 9)).toEqual(['abc', 'aabcc', 'aaabccc', 'aaaabcccc']);
     expect(lenguajeGeneral(G('S ::= AB; AB ::= BA; A ::= a; B ::= b'), 6)).toEqual(['ab', 'ba']);
-    expect(lenguajeHasta(G('N ::= ND | D; D ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9'), 2)).toHaveLength(110);
-  });
-  it('la palabra más corta de 3.2-02', () => {
-    const p = preg('3.2-02:2') as Extract<Pregunta, { k: 'corta' }>;
-    expect(palabrasHasta({ er: p.er }, ['a', 'b', 'c'], 9)).toEqual(lenguajeHasta(gramDe('3.2-02:2'), 9));
   });
   it('los lenguajes de referencia de las gramáticas que se piden', () => {
-    expect(palabrasHasta({ er: '((a|b)(a|b))*' }, ['a', 'b'], 6).every((w) => w.length % 2 === 0)).toBe(true);
-    expect(lenguajeHasta(G('S ::= aSb | c'), 7)).toEqual(['c', 'acb', 'aacbb', 'aaacbbb']);
-    // 3.2-16: la gramática más corta genera lo mismo que la de partida
-    expect(lenguajeHasta(G('S ::= aSb | C; C ::= cC | c'), 9)).toEqual(lenguajeHasta(gramDe('3.2-16:0'), 9));
+    // 3.2-07: la gramática más corta genera lo mismo que la de partida
+    expect(lenguajeHasta(G('S ::= aSb | C; C ::= cC | c'), 9)).toEqual(lenguajeHasta(gramDe('3.2-07:0'), 9));
   });
 });
 
 describe('árboles', () => {
   it('los números de árboles y las palabras ambiguas', () => {
-    expect(arboles(G('E ::= E+E | E*E | (E) | a'), 'a+a+a+a')).toBe((preg('3.1-11:1') as { valor: number }).valor);
-    expect(arboles(gramDe('3.1-22:0'), 'aaa')).toBe((preg('3.1-22:1') as { valor: number }).valor);
-    expect(arboles(gramDe('3.1-12:0'), 'aabbab')).toBe(2);
-    expect(arboles(gramDe('3.1-10:0'), '11')).toBe(2);
+    expect(arboles(G('E ::= E+E | E*E | (E) | a'), 'a+a+a+a')).toBe((preg('3.1-16:1') as { valor: number }).valor);
+    expect(arboles(gramDe('3.1-18:0'), 'aaa')).toBe((preg('3.1-18:1') as { valor: number }).valor);
+    expect(arboles(gramDe('3.1-17:0'), 'aabbab')).toBe(2);
+    expect(arboles(gramDe('3.1-15:0'), '11')).toBe(2);
     expect(arboles(G('E ::= E+T | T; T ::= T*F | F; F ::= (E) | a'), 'a+a*a')).toBe(1);
+    expect(arboles(gramDe('3.1-19:0'), 'a-a-a-a')).toBe((preg('3.1-19:1') as { valor: number }).valor);
+    expect(arboles(gramDe('3.1-20:0'), 'aaab')).toBe((preg('3.1-20:1') as { valor: number }).valor);
+    expect(arboles(gramDe('3.1-21:0'), 'abababab')).toBe((preg('3.1-21:1') as { valor: number }).valor);
     for (const e of EJS)
       if (e.tipo === 'preguntas')
         e.preguntas.forEach((p, i) => {
@@ -207,21 +183,27 @@ describe('árboles', () => {
 
 // El resultado exacto de cada pregunta de reglas, con los algoritmos.
 const REGLAS: Record<string, () => Gramatica> = {
-  '3.2-05:3': () => limpia(gramDe('3.2-05:3')),
-  '3.2-06:0': () => sinSuperfluas(sinInaccesibles(gramDe('3.2-06:0'))),
-  '3.2-06:1': () => limpia(gramDe('3.2-06:1')),
-  '3.2-07:2': () => limpia(gramDe('3.2-07:2')),
-  '3.2-08:1': () => sinEpsilon(gramDe('3.2-08:1')),
-  '3.2-09:0': () => sinUnitarias(gramDe('3.2-09:0')),
-  '3.2-11:1': () => bienFormada(G(CLASE_32)),
-  '3.2-15:3': () => limpia(gramDe('3.2-15:3')),
-  '3.2-16:0': () => sinSuperfluas(sinInaccesibles(sinInnecesarias(gramDe('3.2-16:0')))),
-  '3.2-16:1': () => limpia(gramDe('3.2-16:1')),
-  '3.2-17:1': () => sinEpsilon(gramDe('3.2-17:1')),
-  '3.2-18:0': () => sinUnitarias(sinEpsilon(gramDe('3.2-17:1'))),
-  '3.2-18:1': () => sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c')),
-  '3.2-18:2': () => limpia(sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c'))),
-  '3.2-19:0': () => bienFormada(gramDe('3.2-19:0')),
+  '3.2-02:3': () => limpia(gramDe('3.2-02:3')),
+  '3.2-03:0': () => sinSuperfluas(sinInaccesibles(gramDe('3.2-03:0'))),
+  '3.2-03:1': () => limpia(gramDe('3.2-03:1')),
+  '3.2-04:2': () => limpia(gramDe('3.2-04:2')),
+  '3.2-09:1': () => sinEpsilon(gramDe('3.2-09:1')),
+  '3.2-11:0': () => sinUnitarias(gramDe('3.2-11:0')),
+  '3.2-19:1': () => bienFormada(G(CLASE_32)),
+  '3.2-06:3': () => limpia(gramDe('3.2-06:3')),
+  '3.2-07:0': () => sinSuperfluas(sinInaccesibles(sinInnecesarias(gramDe('3.2-07:0')))),
+  '3.2-07:1': () => limpia(gramDe('3.2-07:1')),
+  '3.2-10:1': () => sinEpsilon(gramDe('3.2-10:1')),
+  '3.2-12:0': () => sinUnitarias(sinEpsilon(gramDe('3.2-10:1'))),
+  '3.2-12:1': () => sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c')),
+  '3.2-12:2': () => limpia(sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c'))),
+  '3.2-14:0': () => bienFormada(gramDe('3.2-14:0')),
+  '3.2-08:2': () => limpia(gramDe('3.2-08:2')),
+  '3.2-13:0': () => sinUnitarias(gramDe('3.2-13:0')),
+  '3.2-13:1': () => limpia(sinUnitarias(gramDe('3.2-13:1'))),
+  '3.2-15:1': () => sinEpsilon(gramDe('3.2-15:1')),
+  '3.2-15:2': () => bienFormada(gramDe('3.2-15:2')),
+  '3.2-22:0': () => bienFormada(gramDe('3.2-22:0')),
 };
 
 /** Paso 1 de LD ↔ LI: B con las reglas de S, y S cambiada por B a la derecha. */
@@ -230,7 +212,7 @@ function paso1(g: Gramatica): Gramatica {
   P.push(...g.P.filter((r) => r.izq === g.S).map((r) => ({ izq: 'B', der: r.der.split(g.S).join('B') })));
   return { ...g, P };
 }
-for (const c of ['3.1-08:0', '3.1-09:0', '3.1-20:0', '3.1-21:0']) REGLAS[c] = () => paso1(gramDe(c));
+for (const c of ['3.1-08:0', '3.1-09:0', '3.1-10:0', '3.1-11:0', '3.1-12:0', '3.1-13:0']) REGLAS[c] = () => paso1(gramDe(c));
 
 describe('reglas', () => {
   it('cada respuesta de reglas es la que da el algoritmo', () => {
@@ -248,85 +230,88 @@ describe('reglas', () => {
   });
   it('anulables, generativos y accesibles', () => {
     const conjunto = (clave: string) => [...(preg(clave) as { valor: string[] }).valor].sort();
-    expect([...anulables(gramDe('3.2-08:0'))].sort()).toEqual(conjunto('3.2-08:0'));
-    expect([...anulables(gramDe('3.2-17:0'))].sort()).toEqual(conjunto('3.2-17:0'));
+    expect([...anulables(gramDe('3.2-09:0'))].sort()).toEqual(conjunto('3.2-09:0'));
+    expect([...anulables(gramDe('3.2-10:0'))].sort()).toEqual(conjunto('3.2-10:0'));
     const pasadas = (id: string, desde: number, calc: string[][]) =>
       calc.forEach((ps, k) => expect([...ps].sort(), `${id} pasada ${k + 1}`).toEqual(conjunto(`${id}:${desde + k}`)));
-    expect(generativosPorPasadas(gramDe('3.2-01:0'))).toEqual([]);
-    pasadas('3.2-01', 2, generativosPorPasadas(G('S ::= aB | aA; A ::= B | abB; B ::= bC; C ::= c')));
-    pasadas('3.2-04', 0, accesiblesPorPasadas(gramDe('3.2-04:0')));
-    pasadas('3.2-05', 0, generativosPorPasadas(gramDe('3.2-05:0')));
-    pasadas('3.2-12', 0, generativosPorPasadas(gramDe('3.2-12:0')));
-    pasadas('3.2-14', 0, accesiblesPorPasadas(gramDe('3.2-14:0')));
-    pasadas('3.2-15', 0, generativosPorPasadas(gramDe('3.2-15:0')));
+    pasadas('3.2-01', 0, accesiblesPorPasadas(gramDe('3.2-01:0')));
+    pasadas('3.2-02', 0, generativosPorPasadas(gramDe('3.2-02:0')));
+    pasadas('3.2-05', 0, accesiblesPorPasadas(gramDe('3.2-05:0')));
+    pasadas('3.2-06', 0, generativosPorPasadas(gramDe('3.2-06:0')));
     const fuera = (g: Gramatica, dentro: Set<string>) => [...g.N, ...g.T].filter((c) => !dentro.has(c)).sort();
-    const g4 = gramDe('3.2-04:0');
-    expect(fuera(g4, accesibles(g4))).toEqual(conjunto('3.2-04:4'));
-    const g7 = gramDe('3.2-07:0');
-    expect(g7.N.filter((A) => !generativos(g7).has(A))).toEqual(conjunto('3.2-07:0'));
+    const g4 = gramDe('3.2-01:0');
+    expect(fuera(g4, accesibles(g4))).toEqual(conjunto('3.2-01:4'));
+    const g7 = gramDe('3.2-04:0');
+    expect(g7.N.filter((A) => !generativos(g7).has(A))).toEqual(conjunto('3.2-04:0'));
     const s7 = sinSuperfluas(sinInnecesarias(g7));
-    expect(fuera(s7, accesibles(s7)).filter((c) => s7.N.includes(c))).toEqual(conjunto('3.2-07:1'));
-    const g14 = gramDe('3.2-14:0');
-    expect(fuera(g14, accesibles(g14))).toEqual(conjunto('3.2-14:3'));
-    const s15 = sinSuperfluas(gramDe('3.2-15:0'));
-    expect(fuera(s15, accesibles(s15)).filter((c) => s15.N.includes(c) || !s15.T.includes(c)).filter((c) => c === c.toUpperCase())).toEqual(conjunto('3.2-15:2'));
+    expect(fuera(s7, accesibles(s7)).filter((c) => s7.N.includes(c))).toEqual(conjunto('3.2-04:1'));
+    const g14 = gramDe('3.2-05:0');
+    expect(fuera(g14, accesibles(g14))).toEqual(conjunto('3.2-05:3'));
+    const s15 = sinSuperfluas(gramDe('3.2-06:0'));
+    expect(fuera(s15, accesibles(s15)).filter((c) => s15.N.includes(c) || !s15.T.includes(c)).filter((c) => c === c.toUpperCase())).toEqual(conjunto('3.2-06:2'));
     const g11 = G(CLASE_32);
-    expect(g11.N.filter((A) => !bienFormada(g11).N.includes(A)).sort()).toEqual(conjunto('3.2-11:0'));
-    expect(tamano(gramDe('3.2-01:1'))).toBe('vacio');
-    expect(tamano(gramDe('3.2-04:5'))).toBe('vacio');
-    expect(tamano(G('S ::= aB | aA; A ::= B | abB; B ::= bC; C ::= c'))).not.toBe('vacio');
-    expect(esFNC(gramDe('3.2-10:0'))).toBe(true);
+    expect(g11.N.filter((A) => !bienFormada(g11).N.includes(A)).sort()).toEqual(conjunto('3.2-19:0'));
+    expect(tamano(gramDe('3.2-01:5'))).toBe('vacio');
+    expect(esFNC(gramDe('3.2-16:0'))).toBe(true);
+    const g8 = gramDe('3.2-08:0');
+    expect(g8.N.filter((A) => !generativos(g8).has(A))).toEqual(conjunto('3.2-08:0'));
+    const s8 = sinSuperfluas(sinInnecesarias(g8));
+    expect(fuera(s8, accesibles(s8)).filter((c) => s8.N.includes(c))).toEqual(conjunto('3.2-08:1'));
+    expect([...anulables(gramDe('3.2-15:0'))].sort()).toEqual(conjunto('3.2-15:0'));
+    // el paso 1 no hace falta si el axioma no aparece a la derecha
+    const g314 = gramDe('3.1-14:0');
+    expect(g314.P.some((r) => r.der.includes(g314.S))).toBe((preg('3.1-14:0') as { valor: boolean }).valor);
   });
 });
 
 // Una solución buena para cada pregunta de escribir o derivar, que la corrección tiene que aceptar.
 const SOL: Record<string, unknown> = {
-  '3.1-01:1': 'S ::= aSb | ab',
-  '3.1-01:2': 'S ⇒ aSb ⇒ aaSbb ⇒ aaabbb',
-  '3.1-02:2': 'N ⇒ ND ⇒ NDD ⇒ DDD ⇒ 2DD ⇒ 23D ⇒ 235',
-  '3.1-03:0': 'A ⇒ B1 ⇒ A01 ⇒ 101',
-  '3.1-03:1': 'A ⇒ B1 ⇒ A01 ⇒ B101 ⇒ A0101 ⇒ 10101',
-  '3.1-03:2': '1(01)*',
-  '3.1-04:0': 'S ⇒ aBSc ⇒ aBabcc ⇒ aaBbcc ⇒ aabbcc',
-  '3.1-07:0': 'A ::= 1B | 1\nB ::= 0C\nC ::= 1B | 1',
+  '3.1-01:0': 'S ⇒ aBSc ⇒ aBabcc ⇒ aaBbcc ⇒ aabbcc',
   '3.1-08:0': 'S ::= bA; A ::= aB | a; B ::= bA',
   '3.1-08:1': 'S ::= Aa; A ::= Sb | b',
   '3.1-09:1': 'S ::= 1 | 1B; B ::= 0S',
-  '3.1-10:0': { w: '', d1: 'A ⇒ 1B ⇒ 11', d2: 'A ⇒ 11' },
-  '3.1-10:1': 'A ::= 11',
-  '3.1-11:0': { w: '', d1: 'E ⇒ E+E ⇒ a+E ⇒ a+E*E ⇒ a+a*E ⇒ a+a*a', d2: 'E ⇒ E*E ⇒ E+E*E ⇒ a+E*E ⇒ a+a*E ⇒ a+a*a' },
-  '3.1-11:2': 'E ⇒ E+T ⇒ T+T ⇒ F+T ⇒ a+T ⇒ a+T*F ⇒ a+F*F ⇒ a+a*F ⇒ a+a*a',
-  '3.1-12:0': { w: '', d1: 'S ⇒ aB ⇒ aaBB ⇒ aabB ⇒ aabbS ⇒ aabbaB ⇒ aabbab', d2: 'S ⇒ aB ⇒ aaBB ⇒ aabSB ⇒ aabbAB ⇒ aabbaB ⇒ aabbab' },
-  '3.1-12:2': 'S ⇒ aAS ⇒ aSbAS ⇒ aabAS ⇒ aabbaS ⇒ aabbaa',
-  '3.1-14:0': 'S ⇒ aSa ⇒ abSba ⇒ abbba',
-  '3.1-14:1': 'S ⇒ aSa ⇒ abSba ⇒ abba',
-  '3.1-16:0': 'S ::= ε | aA | bA\nA ::= aB | bB | a | b\nB ::= aA | bA',
-  '3.1-16:1': 'S ::= aSb | c',
-  '3.1-18:0': 'S ::= ε | bP | aI | b; P ::= bP | aI | b; I ::= aP | bI | a',
-  '3.1-20:1': 'S ::= Ab; A ::= Ab | Bb | b; B ::= Ba | a',
-  '3.1-21:1': 'S ::= aA; A ::= aA | bB | b; B ::= bB | b',
-  '3.1-22:0': { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ Sa ⇒ aa' },
-  '3.1-22:3': 'S ::= aS | a',
-  '3.2-10:2': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
-  '3.2-11:2': 'A ::= DE | AG | FA | a; B ::= BD | FH | a; C ::= c | CF; D ::= a; E ::= BF; F ::= b; G ::= BC; H ::= AD',
-  '3.2-16:3': 'S ::= aSb | C; C ::= cC | c',
-  '3.2-20:0': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
-  '3.2-21:0': 'S ::= AX | BY | c; X ::= SA; Y ::= SB; A ::= a; B ::= b',
-  '3.2-21:2': 'S ⇒ AX ⇒ aX ⇒ aSA ⇒ aBYA ⇒ abYA ⇒ abSBA ⇒ abcBA ⇒ abcbA ⇒ abcba',
+  '3.1-15:0': { w: '', d1: 'A ⇒ 1B ⇒ 11', d2: 'A ⇒ 11' },
+  '3.1-15:1': 'A ::= 11',
+  '3.1-16:0': { w: '', d1: 'E ⇒ E+E ⇒ a+E ⇒ a+E*E ⇒ a+a*E ⇒ a+a*a', d2: 'E ⇒ E*E ⇒ E+E*E ⇒ a+E*E ⇒ a+a*E ⇒ a+a*a' },
+  '3.1-16:2': 'E ⇒ E+T ⇒ T+T ⇒ F+T ⇒ a+T ⇒ a+T*F ⇒ a+F*F ⇒ a+a*F ⇒ a+a*a',
+  '3.1-17:0': { w: '', d1: 'S ⇒ aB ⇒ aaBB ⇒ aabB ⇒ aabbS ⇒ aabbaB ⇒ aabbab', d2: 'S ⇒ aB ⇒ aaBB ⇒ aabSB ⇒ aabbAB ⇒ aabbaB ⇒ aabbab' },
+  '3.1-17:2': 'S ⇒ aAS ⇒ aSbAS ⇒ aabAS ⇒ aabbaS ⇒ aabbaa',
+  '3.1-10:1': 'S ::= Ab; A ::= Ab | Bb | b; B ::= Ba | a',
+  '3.1-11:1': 'S ::= aA; A ::= aA | bB | b; B ::= bB | b',
+  '3.1-18:0': { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ Sa ⇒ aa' },
+  '3.1-18:3': 'S ::= aS | a',
+  '3.2-16:2': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
+  '3.2-19:2': 'A ::= DE | AG | FA | a; B ::= BD | FH | a; C ::= c | CF; D ::= a; E ::= BF; F ::= b; G ::= BC; H ::= AD',
+  '3.2-07:3': 'S ::= aSb | C; C ::= cC | c',
+  '3.1-12:1': 'S ::= Aa | Bb | b; A ::= Ba | a; B ::= Ab',
+  '3.1-13:1': 'S ::= bA; A ::= bB | b; B ::= aB | a',
+  '3.1-14:1': 'S ::= 1A; A ::= 0A | 1',
+  '3.1-19:0': { w: '', d1: 'E ⇒ E-E ⇒ a-E ⇒ a-E-E ⇒ a-a-E ⇒ a-a-a', d2: 'E ⇒ E-E ⇒ E-E-E ⇒ a-E-E ⇒ a-a-E ⇒ a-a-a' },
+  '3.1-19:3': 'E ::= E-a | a',
+  '3.1-20:0': { w: 'aab', d1: 'S ⇒ aS ⇒ aaSb ⇒ aab', d2: 'S ⇒ aSb ⇒ aaSb ⇒ aab' },
+  '3.1-20:3': 'S ::= aS | T; T ::= aTb | ε',
+  '3.1-21:0': { w: '', d1: 'S ⇒ SS ⇒ abS ⇒ abSS ⇒ ababS ⇒ ababab', d2: 'S ⇒ SS ⇒ SSS ⇒ abSS ⇒ ababS ⇒ ababab' },
+  '3.1-21:3': 'S ::= abS | ab',
+  '3.2-20:0': 'S ::= AC | AB; C ::= AD; D ::= BB; A ::= a; B ::= b',
+  '3.2-21:0': 'S ::= AD | SC | c; D ::= SB; A ::= a; B ::= b; C ::= c',
+  '3.2-22:1': 'S ::= AB | CS | b | DB; A ::= CA | a; B ::= b | DB; C ::= a; D ::= b',
+  '3.2-17:0': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
+  '3.2-18:0': 'S ::= AX | BY | c; X ::= SA; Y ::= SB; A ::= a; B ::= b',
+  '3.2-18:2': 'S ⇒ AX ⇒ aX ⇒ aSA ⇒ aBYA ⇒ abYA ⇒ abSBA ⇒ abcBA ⇒ abcbA ⇒ abcba',
 };
 
 // Respuestas malas típicas que la corrección tiene que rechazar.
 const MAL: [string, unknown, RegExp][] = [
-  ['3.1-16:0', 'S ::= aA | bA | ε\nA ::= aS | bS', /lineal por la derecha/],
-  ['3.1-18:0', 'P ::= ε | bP | aI | b; I ::= aP | bI | a', /lineal por la derecha/],
-  ['3.1-22:3', 'S ::= aS | Sa | a', /ambigua/],
-  ['3.1-20:1', 'S ::= aS | bA; A ::= bA | b', /lineal por la izquierda/],
-  ['3.2-20:0', 'S ::= ASB | AB; A ::= a; B ::= b', /FNC/],
-  ['3.1-01:1', 'S ::= aSb | ε', /no debería/],
-  ['3.1-22:0', { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ aS ⇒ aa' }, /misma/],
-  ['3.1-11:2', 'E ⇒ E+T ⇒ E+T*F ⇒ T+T*F ⇒ F+T*F ⇒ a+T*F ⇒ a+F*F ⇒ a+a*F ⇒ a+a*a', /izquierda/],
-  ['3.2-08:1', 'S ::= RQ | aSb | R; R ::= aRQ | a; Q ::= Qb | b', /Falta una regla/],
-  ['3.2-11:0', 'D, E', /Falta/],
+  ['3.1-19:3', 'E ::= E-E | a', /ambigua/],
+  ['3.1-13:1', 'S ::= Sa | Ab; A ::= b', /lineal por la derecha/],
+  ['3.2-20:0', 'S ::= AABB | AB; A ::= a; B ::= b', /FNC/],
+  ['3.1-18:3', 'S ::= aS | Sa | a', /ambigua/],
+  ['3.1-10:1', 'S ::= aS | bA; A ::= bA | b', /lineal por la izquierda/],
+  ['3.2-17:0', 'S ::= ASB | AB; A ::= a; B ::= b', /FNC/],
+  ['3.1-18:0', { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ aS ⇒ aa' }, /misma/],
+  ['3.1-16:2', 'E ⇒ E+T ⇒ E+T*F ⇒ T+T*F ⇒ F+T*F ⇒ a+T*F ⇒ a+F*F ⇒ a+a*F ⇒ a+a*a', /izquierda/],
+  ['3.2-09:1', 'S ::= RQ | aSb | R; R ::= aRQ | a; Q ::= Qb | b', /Falta una regla/],
+  ['3.2-19:0', 'D, E', /Falta/],
 ];
 
 describe('corrección', () => {
@@ -363,8 +348,6 @@ describe('corrección', () => {
         });
   });
   it('las soluciones de FNC están en FNC y las de las gramáticas pedidas en su forma', () => {
-    expect(esFNC(G(SOL['3.2-11:2'] as string))).toBe(true);
-    expect(tipoChomsky(G(SOL['3.1-16:0'] as string))).toBe('3LD');
-    expect(sobreS('3.1-16:1')).toEqual(['a', 'b', 'c']);
+    expect(esFNC(G(SOL['3.2-19:2'] as string))).toBe(true);
   });
 });

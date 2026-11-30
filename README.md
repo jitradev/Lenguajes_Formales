@@ -37,7 +37,12 @@ Las expresiones se escriben con la notación de clase: `|` o `+` para la unión,
 
 ### Bloque 3 · Gramáticas
 
-Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los dos decks son del Bloque III). Cada tema tiene las actividades, preguntas y ejercicios de clase y de casa del deck y los diez ejercicios de su tanda.
+Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los dos decks son del Bloque III). Cada tema se centra en tres tipos de ejercicio, con los del deck y la tanda que les corresponden y otros nuevos del mismo estilo:
+
+- **3.1 · Gramáticas** (21): tipo de Chomsky de una gramática, de lineal por la derecha a lineal por la izquierda y al revés, y árboles y ambigüedad.
+- **3.2 · Gramáticas bien formadas y FNC** (22): limpiar, quitar las reglas con ε y las redenominaciones, la gramática bien formada de principio a fin y la Forma Normal de Chomsky.
+
+Las preguntas de derivar y de ambigüedad enseñan una derivación de ejemplo con otra palabra, y cada pregunta explica debajo cómo se escribe la respuesta.
 
 | Tipo de pregunta | Qué comprueba |
 |---|---|
@@ -46,7 +51,7 @@ Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los do
 | **Derivación** (`'derivacion'`) | Que cada paso aplique una regla (por la izquierda, si se pide) y llegue a la palabra pedida o a una de la longitud pedida |
 | **Ambigua** (`'ambigua'`) | Dos derivaciones por la izquierda distintas de la misma palabra |
 | **Símbolos** (`'simbolos'`) | Los símbolos marcados en una pasada (generativos, accesibles, anulables…) |
-| **Tipo de Chomsky** y **vacío, finito o infinito** | Preguntas de opción; las pruebas comprueban cada respuesta con el algoritmo |
+| **Tipo de Chomsky** | Preguntas de opción; las pruebas comprueban cada respuesta con la definición |
 
 Las gramáticas se escriben con una regla por línea (o separadas por `;` o comas), `::=` (o `→`), `|` y `ε`. Los no terminales van en mayúscula y la primera regla es la del axioma. El motor está en `src/automata/gramatica.ts` y sigue los criterios del pptx (por ejemplo, `S ::= ε` solo vale en tipo 3 si `S` no aparece a la derecha).
 

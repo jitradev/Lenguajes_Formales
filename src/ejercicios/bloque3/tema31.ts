@@ -1,9 +1,9 @@
-import { AutomataCompacto } from '../../automata/tipos';
 import { Pregunta, Tema } from '../tipos';
 
-// Tema 3.1 · Gramáticas. Las actividades, preguntas, el ejercicio de clase y el
-// de casa del deck, y los diez ejercicios de la tanda de práctica en el mismo
-// orden. Las gramáticas se escriben como en clase: «S ::= aS | b; A ::= a».
+// Tema 3.1 · Gramáticas: tipos de Chomsky, de lineal por la derecha a lineal
+// por la izquierda y al revés, y árboles y ambigüedad. Los ejercicios del deck
+// y de la tanda de práctica de esos tres temas, y otros del mismo estilo.
+// Las gramáticas se escriben como en clase: «S ::= aS | b; A ::= a».
 
 export const TIPOS = ['Tipo 3, lineal por la derecha', 'Tipo 3, lineal por la izquierda', 'Tipo 2, libre de contexto', 'Tipo 1, sensible al contexto', 'Tipo 0, sin restricciones'];
 const INDICE = { '3LD': 0, '3LI': 1, '2': 2, '1': 3, '0': 4 } as const;
@@ -18,92 +18,15 @@ export const tipo = (gramatica: string, correcta: keyof typeof INDICE, etiqueta?
   explicacion,
 });
 
-const AFD_1_01: AutomataCompacto = {
-  // el AFD de 1(01)* de la D16, con un estado C de más
-  S: ['0', '1'],
-  estados: [['A', 120, 150, 'i'], ['B', 340, 150, 'f'], ['C', 560, 150]],
-  trans: [['A', '1', 'B'], ['B', '0', 'C'], ['C', '1', 'B']],
-};
-
-const PAR: AutomataCompacto = {
-  // ejercicio 6 de la tanda: número par de aes
-  S: ['a', 'b'],
-  estados: [['P', 150, 150, 'if'], ['I', 400, 150]],
-  trans: [['P', 'b', 'P'], ['P', 'a', 'I'], ['I', 'a', 'P'], ['I', 'b', 'I']],
-};
 
 export const tema31: Tema = {
   id: '3.1',
   titulo: 'Gramáticas',
-  resumen:
-    'Qué es una gramática, derivaciones y lenguaje generado, la jerarquía de Chomsky, gramáticas regulares y autómatas, de lineal por la derecha a lineal por la izquierda, árboles y ambigüedad.',
+  resumen: 'La jerarquía de Chomsky, de lineal por la derecha a lineal por la izquierda y al revés, y árboles de derivación y ambigüedad.',
   ejercicios: [
-    // ------------------------------------------------------------ definición
+    // ------------------------------------------------------------ tipos de Chomsky
     {
       id: '3.1-01',
-      tipo: 'preguntas',
-      nombreTipo: 'Arranque',
-      titulo: 'Un lenguaje que ningún autómata reconoce',
-      enunciado: 'L = {aⁿbⁿ | n ≥ 1} = {ab, aabb, aaabbb, …}: unas cuantas aes seguidas del mismo número de bes. Responde si un AFD puede reconocer L, escribe una gramática que lo genere y deriva una palabra con ella.',
-      alfabeto: ['a', 'b'],
-      preguntas: [
-        {
-          k: 'sino',
-          texto: '¿Hay algún AFD que reconozca L?',
-          valor: false,
-          explicacion:
-            'Con k estados, las k + 1 palabras ε, a, aa, …, aᵏ no pueden acabar todas en estados distintos: dos de ellas, aⁱ y aʲ, llegan al mismo. Si acepta aⁱbⁱ, acepta también aʲbⁱ, que no está en L.',
-        },
-        { k: 'gramatica', texto: 'Escribe una gramática que genere L. Con dos reglas basta.', lenguaje: { gramatica: 'S ::= aSb | ab' } },
-        { k: 'derivacion', texto: 'Con `S ::= aSb | ab`, deriva aaabbb: escribe las formas desde S hasta la palabra, separadas por ⇒.', gramatica: 'S ::= aSb | ab', palabra: 'aaabbb' },
-      ],
-      pistas: ['Cada vez que se pone una a delante, hay que poner una b detrás. Una regla puede hacer las dos cosas a la vez.'],
-    },
-    {
-      id: '3.1-02',
-      tipo: 'preguntas',
-      nombreTipo: 'Definición',
-      titulo: 'Los números naturales',
-      enunciado: 'La gramática G = ({0, 1, …, 9}, {N, D}, N, P) genera números. La cuádrupla da los terminales, los no terminales, el axioma y las reglas. Responde sobre sus piezas, deriva un número y di qué lenguaje genera.',
-      alfabeto: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
-      gramatica: 'N ::= ND | D; D ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9',
-      preguntas: [
-        { k: 'simbolos', texto: '¿Cuáles son los no terminales de G?', valor: ['N', 'D'] },
-        { k: 'numero', texto: '¿Cuántas reglas tiene P? La barra abrevia: cada alternativa es una regla.', valor: 12, explicacion: 'N ::= ND, N ::= D y las diez de D.' },
-        { k: 'derivacion', texto: 'Deriva la palabra 235 desde el axioma N.', palabra: '235', explicacion: 'Por ejemplo, N ⇒ ND ⇒ NDD ⇒ DDD ⇒ 2DD ⇒ 23D ⇒ 235.' },
-        { k: 'sino', texto: '¿Es NDD una sentencia, es decir, una palabra del lenguaje (solo con terminales)?', valor: false, explicacion: 'Es una forma sentencial: sale del axioma, pero tiene no terminales. Las sentencias solo tienen terminales.' },
-        {
-          k: 'opcion',
-          texto: '¿Qué lenguaje genera G?',
-          opciones: ['Los números naturales en decimal: una o más cifras', 'Las cifras sueltas', 'Los números sin ceros a la izquierda', 'Las secuencias de cifras, incluida la vacía'],
-          correcta: 0,
-        },
-      ],
-    },
-    {
-      id: '3.1-03',
-      tipo: 'preguntas',
-      nombreTipo: 'Actividad',
-      titulo: 'Derivad y adivinad el lenguaje',
-      enunciado: 'G = ({0, 1}, {A, B}, A, P), con axioma A. Deriva las dos palabras fijándote en dónde queda el no terminal en cada paso, y di qué lenguaje genera G.',
-      alfabeto: ['0', '1'],
-      gramatica: 'A ::= B1 | 1; B ::= A0',
-      preguntas: [
-        { k: 'derivacion', etiqueta: '(a)', texto: 'Deriva la palabra 101 desde A.', palabra: '101' },
-        { k: 'derivacion', texto: 'Deriva la palabra 10101 desde A.', palabra: '10101' },
-        { k: 'er', etiqueta: '(b)', texto: '¿Qué lenguaje genera G? Dalo con una expresión regular.', lenguaje: { er: '1(01)*' } },
-        {
-          k: 'opcion',
-          texto: 'Al derivar, ¿en qué orden se van poniendo los símbolos de la palabra?',
-          opciones: ['De izquierda a derecha: el no terminal queda siempre al final', 'De derecha a izquierda: el no terminal queda siempre al principio', 'Desde el centro hacia fuera'],
-          correcta: 1,
-          explicacion: 'Es lineal por la izquierda: la última regla aplicada, A ::= 1, pone el 1 del principio.',
-        },
-      ],
-    },
-    // ------------------------------------------------------------ Chomsky
-    {
-      id: '3.1-04',
       tipo: 'preguntas',
       nombreTipo: 'Chomsky',
       titulo: 'Tipo 0: aⁿbⁿcⁿ',
@@ -122,7 +45,7 @@ export const tema31: Tema = {
       ],
     },
     {
-      id: '3.1-05',
+      id: '3.1-02',
       tipo: 'preguntas',
       nombreTipo: 'Chomsky',
       titulo: 'Tipo 1: no decrecen',
@@ -135,7 +58,7 @@ export const tema31: Tema = {
       ],
     },
     {
-      id: '3.1-06',
+      id: '3.1-03',
       tipo: 'preguntas',
       nombreTipo: 'Actividad',
       titulo: '¿De qué tipo es cada una?',
@@ -149,27 +72,69 @@ export const tema31: Tema = {
         tipo('S ::= AB; AB ::= BA; A ::= a; B ::= b', '0', '(e)', 'AB ::= BA no deja quieto nada alrededor de un único no terminal. Y genera {ab, ba}, que es finito: el tipo de una gramática no es el de su lenguaje.'),
       ],
     },
-    // ------------------------------------------------------------ regulares
+    {
+      id: '3.1-04',
+      tipo: 'preguntas',
+      nombreTipo: 'Chomsky',
+      titulo: 'Clasifica',
+      enunciado: 'Elige el tipo de Chomsky más restrictivo de cada gramática. Basta una regla que no tenga la forma de un tipo para que la gramática baje de tipo.',
+      alfabeto: ['a', 'b', 'c'],
+      preguntas: [
+        tipo('S ::= Aa | b; A ::= Ab | b', '3LI', '(a)'),
+        tipo('S ::= aA | Ab; A ::= a', '2', '(b)', 'S ::= aA es LD y S ::= Ab es LI: no se pueden mezclar. Y genera {aa, ab}, que es finito.'),
+        tipo('S ::= aSB | ab; bB ::= bc; cB ::= cc', '1', '(c)', 'bB ::= bc y cB ::= cc cambian B por c con contexto b o c.'),
+        tipo('S ::= aSA | a; SA ::= b', '0', '(d)', 'SA ::= b tiene la derecha más corta.'),
+        tipo('S ::= aS | bS | a', '3LD', '(e)'),
+      ],
+    },
+    {
+      id: '3.1-05',
+      tipo: 'preguntas',
+      nombreTipo: 'Chomsky',
+      titulo: 'El axioma y la palabra vacía',
+      enunciado:
+        'Elige el tipo de Chomsky más restrictivo de cada gramática. Fíjate en S ::= ε: en el tipo 3 solo vale si S no aparece a la derecha de ninguna regla; en el tipo 2 se permite siempre que sea el axioma.',
+      alfabeto: ['a', 'b'],
+      preguntas: [
+        tipo('S ::= aA | ε; A ::= aA | b', '3LD', '(a)', 'Todas las reglas son A ::= aB o A ::= a, y S no aparece a la derecha: S ::= ε se permite.'),
+        tipo('S ::= aS | ε', '2', '(b)', 'Tiene la forma lineal por la derecha, pero S ::= ε con S a la derecha (S ::= aS) saca a la gramática del tipo 3.'),
+        tipo('S ::= Ab | ε; A ::= Aa | a', '3LI', '(c)', 'Lineal por la izquierda, y S no aparece a la derecha.'),
+        tipo('S ::= aSb | ε', '2', '(d)', 'aSb tiene terminales a los dos lados del no terminal.'),
+      ],
+    },
+    {
+      id: '3.1-06',
+      tipo: 'preguntas',
+      nombreTipo: 'Chomsky',
+      titulo: 'Con contexto o sin él',
+      enunciado:
+        'Elige el tipo de Chomsky más restrictivo de cada gramática. Si una regla tiene más de un símbolo a la izquierda, mira si cambia un solo no terminal y deja igual lo que tiene alrededor (tipo 1) o no (tipo 0).',
+      alfabeto: ['a', 'b', 'c'],
+      preguntas: [
+        tipo('S ::= aSBc | abc; cB ::= Bc; bB ::= bb', '0', '(a)', 'cB ::= Bc intercambia dos símbolos: no deja quieto el contexto de un único no terminal.'),
+        tipo('S ::= aAb; aAb ::= aabb', '1', '(b)', 'aAb ::= aabb cambia A por ab entre a y b, y la parte derecha no es más corta.'),
+        tipo('S ::= AB; A ::= aA | a; B ::= Bb | b', '2', '(c)', 'A es lineal por la derecha y B por la izquierda: no se pueden mezclar en una gramática de tipo 3.'),
+        tipo('S ::= aB; aB ::= b', '0', '(d)', 'aB ::= b tiene la parte derecha más corta que la izquierda.'),
+        tipo('S ::= ABC; A ::= a; B ::= b; C ::= c', '2', '(e)', 'S ::= ABC tiene tres no terminales a la derecha. Genera solo abc: el tipo es de la gramática, no del lenguaje.'),
+      ],
+    },
     {
       id: '3.1-07',
       tipo: 'preguntas',
-      nombreTipo: 'AFD → gramática',
-      titulo: 'Del AFD de 1(01)* a una gramática',
+      nombreTipo: 'Chomsky',
+      titulo: '¿Lineal por la derecha o por la izquierda?',
       enunciado:
-        'Escribe la gramática lineal por la derecha que corresponde a este AFD. Cómo se hace: un no terminal por estado (el axioma es el inicial) y, por cada flecha p → q con el símbolo a, la regla P ::= aQ; si además q es de aceptación, también P ::= a. Derivar es recorrer el autómata.',
+        'Elige el tipo de Chomsky más restrictivo de cada gramática. En el tipo 3 todas las reglas tienen que ser de la misma clase: A ::= aB o A ::= a (por la derecha), o bien A ::= Ba o A ::= a (por la izquierda), con un solo terminal.',
       alfabeto: ['0', '1'],
-      dado: AFD_1_01,
       preguntas: [
-        { k: 'gramatica', texto: 'Escribe la gramática lineal por la derecha del AFD. Puedes usar como no terminales los nombres de los estados.', lenguaje: { afd: AFD_1_01 }, forma: 'LD' },
-        {
-          k: 'opcion',
-          texto: 'La gramática del AFD es A ::= 1B | 1, B ::= 0C, C ::= 1B | 1. ¿Sobra algo?',
-          opciones: ['No, cada estado necesita su no terminal', 'A y C tienen las mismas reglas: son estados equivalentes y se pueden fundir', 'Sobra la regla A ::= 1'],
-          correcta: 1,
-          explicacion: 'Al fundirlos queda A ::= 1B | 1, B ::= 0A, que también genera 1(01)*.',
-        },
+        tipo('S ::= 0S | 1A; A ::= 1A | 0', '3LD', '(a)'),
+        tipo('S ::= S0 | A1; A ::= A1 | 0', '3LI', '(b)'),
+        tipo('S ::= 0A; A ::= A1 | 1', '2', '(c)', 'S ::= 0A es por la derecha y A ::= A1 por la izquierda.'),
+        tipo('S ::= 01S | 1', '2', '(d)', 'S ::= 01S pone dos terminales delante del no terminal.'),
+        tipo('S ::= A; A ::= 0A | 1', '2', '(e)', 'S ::= A no tiene ningún terminal: no es de la forma A ::= aB.'),
       ],
     },
+    // ------------------------------------------------------------ de lineal por la derecha a lineal por la izquierda, y al revés
     {
       id: '3.1-08',
       tipo: 'preguntas',
@@ -201,9 +166,106 @@ export const tema31: Tema = {
       ],
       pistas: ['En el paso 1 las reglas de S no se quitan: se copian en B y donde S está a la derecha se pone B.'],
     },
-    // ------------------------------------------------------------ árboles
     {
       id: '3.1-10',
+      tipo: 'preguntas',
+      nombreTipo: 'LD → LI',
+      titulo: 'De derecha a izquierda: S ::= aS',
+      enunciado: 'Convierte esta gramática lineal por la derecha en una lineal por la izquierda equivalente, con los tres pasos del 3.1-08. Aquí S aparece a la derecha (S ::= aS), así que en el paso 1 hay que añadir el no terminal nuevo B.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= aS | bA; A ::= bA | b',
+      preguntas: [
+        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= aB | bA; A ::= bA | b; B ::= aB | bA' },
+        { k: 'gramatica', etiqueta: 'Paso 3', texto: 'Escribe la gramática lineal por la izquierda que sale del paso 3.', lenguaje: { gramatica: 'S ::= aS | bA; A ::= bA | b' }, forma: 'LI', explicacion: 'S ::= Ab, A ::= Ab | Bb | b, B ::= Ba | a.' },
+        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: 'a*bbb*' } },
+      ],
+      pistas: ['B recibe una copia de las reglas de S, también con la S cambiada por B: B ::= aB, no B ::= aS.'],
+    },
+    {
+      id: '3.1-11',
+      tipo: 'preguntas',
+      nombreTipo: 'LI → LD',
+      titulo: 'De izquierda a derecha: S ::= Sb',
+      enunciado: 'Convierte esta gramática lineal por la izquierda en una lineal por la derecha equivalente, con los tres pasos del 3.1-08. El axioma aparece a la derecha (S ::= Sb), así que en el paso 1 hay que añadir el no terminal nuevo B.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= Sb | Ab; A ::= Aa | a',
+      preguntas: [
+        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= Bb | Ab; A ::= Aa | a; B ::= Bb | Ab' },
+        { k: 'gramatica', etiqueta: 'Paso 3', texto: 'Escribe la gramática lineal por la derecha que sale del paso 3.', lenguaje: { gramatica: 'S ::= Sb | Ab; A ::= Aa | a' }, forma: 'LD', explicacion: 'S ::= aA, A ::= aA | bB | b, B ::= bB | b.' },
+        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: 'aa*bb*' } },
+      ],
+      pistas: ['En una LI, X ::= Ya es una flecha de X a Y con a.'],
+    },
+    {
+      id: '3.1-12',
+      tipo: 'preguntas',
+      nombreTipo: 'LD → LI',
+      titulo: 'De derecha a izquierda: A ::= bS',
+      enunciado:
+        'Convierte esta gramática lineal por la derecha en una lineal por la izquierda equivalente, con los tres pasos del 3.1-08. S aparece a la derecha (A ::= bS), así que en el paso 1 hay que añadir el no terminal nuevo B.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= aA | b; A ::= bS | a',
+      preguntas: [
+        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= aA | b; A ::= bB | a; B ::= aA | b' },
+        {
+          k: 'gramatica',
+          etiqueta: 'Paso 3',
+          texto: 'Escribe la gramática lineal por la izquierda que sale del paso 3.',
+          lenguaje: { gramatica: 'S ::= aA | b; A ::= bS | a' },
+          forma: 'LI',
+          explicacion: 'Al invertir las flechas sale S ::= Aa | Bb | b, A ::= Ba | a, B ::= Ab.',
+        },
+        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: '(ab)*(b|aa)' } },
+      ],
+      pistas: ['En el grafo, A ::= a es una flecha de A a ε con a. Al intercambiar S y ε, esa flecha llega a S.'],
+    },
+    {
+      id: '3.1-13',
+      tipo: 'preguntas',
+      nombreTipo: 'LI → LD',
+      titulo: 'De izquierda a derecha: S ::= Sa',
+      enunciado:
+        'Convierte esta gramática lineal por la izquierda en una lineal por la derecha equivalente, con los tres pasos del 3.1-08. El axioma aparece a la derecha (S ::= Sa), así que en el paso 1 hay que añadir el no terminal nuevo B.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= Sa | Ab; A ::= b',
+      preguntas: [
+        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= Ba | Ab; A ::= b; B ::= Ba | Ab' },
+        {
+          k: 'gramatica',
+          etiqueta: 'Paso 3',
+          texto: 'Escribe la gramática lineal por la derecha que sale del paso 3.',
+          lenguaje: { gramatica: 'S ::= Sa | Ab; A ::= b' },
+          forma: 'LD',
+          explicacion: 'Sale S ::= bA, A ::= bB | b, B ::= aB | a.',
+        },
+        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: 'bba*' } },
+      ],
+      pistas: ['En una LI, X ::= Ya es una flecha de X a Y con a, y X ::= a una flecha de X a ε con a.'],
+    },
+    {
+      id: '3.1-14',
+      tipo: 'preguntas',
+      nombreTipo: 'LI → LD',
+      titulo: 'Cuando el paso 1 no hace falta',
+      enunciado: 'Convierte esta gramática lineal por la izquierda en una lineal por la derecha equivalente, con los tres pasos del 3.1-08. Mira antes si el axioma aparece a la derecha.',
+      alfabeto: ['0', '1'],
+      gramatica: 'S ::= A1; A ::= A0 | 1',
+      preguntas: [
+        { k: 'sino', etiqueta: 'Paso 1', texto: '¿Hace falta añadir un no terminal nuevo en el paso 1?', valor: false, explicacion: 'S no aparece a la derecha de ninguna regla: el paso 1 deja la gramática igual.' },
+        {
+          k: 'gramatica',
+          etiqueta: 'Paso 3',
+          texto: 'Escribe la gramática lineal por la derecha que sale del paso 3.',
+          lenguaje: { gramatica: 'S ::= A1; A ::= A0 | 1' },
+          forma: 'LD',
+          explicacion: 'Sale S ::= 1A, A ::= 0A | 1.',
+        },
+        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: '10*1' } },
+      ],
+    },
+    // ------------------------------------------------------------ árboles y ambigüedad
+    {
+      id: '3.1-15',
       tipo: 'preguntas',
       nombreTipo: 'Ambigüedad',
       titulo: 'Dos árboles para la misma sentencia',
@@ -216,7 +278,7 @@ export const tema31: Tema = {
       ],
     },
     {
-      id: '3.1-11',
+      id: '3.1-16',
       tipo: 'preguntas',
       nombreTipo: 'Ambigüedad',
       titulo: 'Por qué importa: a + a * a',
@@ -242,10 +304,10 @@ export const tema31: Tema = {
       ],
     },
     {
-      id: '3.1-12',
+      id: '3.1-17',
       tipo: 'preguntas',
       nombreTipo: 'Para casa',
-      titulo: 'Dos árboles',
+      titulo: 'Tantas aes como bes',
       enunciado: 'El ejercicio para casa del deck: demuestra que G es ambigua, di qué lenguaje genera y deriva una palabra con otra gramática.',
       alfabeto: ['a', 'b'],
       gramatica: 'S ::= bA | aB; A ::= bAA | a | aS; B ::= b | bS | aBB',
@@ -269,155 +331,8 @@ export const tema31: Tema = {
         },
       ],
     },
-    // ------------------------------------------------------------ tanda
-    {
-      id: '3.1-13',
-      tipo: 'preguntas',
-      nombreTipo: 'Definición',
-      titulo: 'Las piezas de una gramática',
-      enunciado: 'G = ({a, b}, {S, A}, S, P), con estas reglas. Identifica sus piezas, escribe las palabras cortas que genera y da su lenguaje con una expresión regular.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aA | b; A ::= bS | a',
-      preguntas: [
-        { k: 'simbolos', etiqueta: '(a)', texto: '¿Cuáles son los terminales de G?', valor: ['a', 'b'] },
-        { k: 'numero', texto: '¿Cuántas reglas tiene P? Cada alternativa separada por | cuenta como una regla.', valor: 4, explicacion: 'S ::= aA, S ::= b, A ::= bS y A ::= a: la barra abrevia.' },
-        { k: 'conjunto', etiqueta: '(b)', texto: 'Escribe todas las palabras de longitud 4 o menos que genera G.', valor: ['b', 'aa', 'abb', 'abaa'] },
-        { k: 'er', etiqueta: '(c)', texto: 'Escribe el lenguaje L(G) con una expresión regular.', lenguaje: { er: '(ab)*(b|aa)' } },
-      ],
-    },
-    {
-      id: '3.1-14',
-      tipo: 'preguntas',
-      nombreTipo: 'Definición',
-      titulo: 'Palíndromos',
-      enunciado: 'Esta gramática genera palíndromos: cada regla pone el mismo símbolo a los dos lados. Deriva dos palabras y di qué lenguaje genera.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aSa | bSb | a | b | ε',
-      preguntas: [
-        { k: 'derivacion', etiqueta: '(a)', texto: 'Deriva la palabra abbba desde S.', palabra: 'abbba' },
-        { k: 'derivacion', texto: 'Deriva la palabra abba. Fíjate en qué regla necesitas en el último paso.', palabra: 'abba' },
-        {
-          k: 'opcion',
-          etiqueta: '(c)',
-          texto: '¿Qué lenguaje genera G?',
-          opciones: ['Los palíndromos sobre {a, b} de longitud impar', 'Los palíndromos sobre {a, b}, incluida ε', 'Las palabras con tantas aes como bes', '(a + b)*'],
-          correcta: 1,
-        },
-        { k: 'sino', texto: '¿Es un lenguaje regular?', valor: false, explicacion: 'Un AFD tendría que recordar la primera mitad entera.' },
-      ],
-    },
-    {
-      id: '3.1-15',
-      tipo: 'preguntas',
-      nombreTipo: 'Definición',
-      titulo: '¿Qué lenguaje genera?',
-      enunciado: 'Averigua qué lenguaje genera esta gramática. Pista: mira dónde queda la S en cada paso.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aSbb | abb',
-      preguntas: [
-        { k: 'conjunto', texto: 'Escribe las tres palabras más cortas que genera.', valor: ['abb', 'aabbbb', 'aaabbbbbb'] },
-        { k: 'opcion', texto: '¿Cuál es L(G), escrito por comprensión?', opciones: ['{aⁿbⁿ⁺¹ | n ≥ 1}', '{aⁿb²ⁿ | n ≥ 1}', '(abb)⁺', '{aⁿbⁿ | n ≥ 1}'], correcta: 1 },
-      ],
-    },
-    {
-      id: '3.1-16',
-      tipo: 'preguntas',
-      nombreTipo: 'Escribir la gramática',
-      titulo: 'Escribe tú la gramática',
-      enunciado: 'Escribe una gramática que genere cada lenguaje.',
-      alfabeto: ['a', 'b'],
-      preguntas: [
-        {
-          k: 'gramatica',
-          etiqueta: '(a)',
-          texto: 'Una gramática **lineal por la derecha** para las palabras de longitud par sobre {a, b}, incluida ε.',
-          lenguaje: { er: '((a|b)(a|b))*' },
-          forma: 'LD',
-          explicacion: 'Por ejemplo, S ::= ε | aA | bA, A ::= aB | bB | a | b, B ::= aA | bA. S ::= ε solo vale si S no aparece a la derecha.',
-        },
-        { k: 'gramatica', etiqueta: '(b)', texto: 'Una gramática para {aⁿcbⁿ | n ≥ 0}: unas cuantas aes, una c y tantas bes como aes.', alfabeto: ['a', 'b', 'c'], lenguaje: { gramatica: 'S ::= aSb | c' } },
-      ],
-      pistas: ['(a) Dos no terminales que se alternan, como los dos estados del AFD de la paridad.', '(b) La del arranque con la c en el centro.'],
-    },
-    {
-      id: '3.1-17',
-      tipo: 'preguntas',
-      nombreTipo: 'Chomsky',
-      titulo: 'Clasifica',
-      enunciado: 'Elige el tipo de Chomsky más restrictivo de cada gramática. Basta una regla que no tenga la forma de un tipo para que la gramática baje de tipo.',
-      alfabeto: ['a', 'b', 'c'],
-      preguntas: [
-        tipo('S ::= Aa | b; A ::= Ab | b', '3LI', '(a)'),
-        tipo('S ::= aA | Ab; A ::= a', '2', '(b)', 'S ::= aA es LD y S ::= Ab es LI: no se pueden mezclar. Y genera {aa, ab}, que es finito.'),
-        tipo('S ::= aSB | ab; bB ::= bc; cB ::= cc', '1', '(c)', 'bB ::= bc y cB ::= cc cambian B por c con contexto b o c.'),
-        tipo('S ::= aSA | a; SA ::= b', '0', '(d)', 'SA ::= b tiene la derecha más corta.'),
-        tipo('S ::= aS | bS | a', '3LD', '(e)'),
-      ],
-    },
     {
       id: '3.1-18',
-      tipo: 'preguntas',
-      nombreTipo: 'AFD → gramática',
-      titulo: 'Del AFD a la gramática',
-      enunciado: 'Escribe la gramática lineal por la derecha de este AFD, que acepta las palabras con un número par de aes. Cuidado: el estado inicial es de aceptación.',
-      alfabeto: ['a', 'b'],
-      dado: PAR,
-      preguntas: [
-        {
-          k: 'gramatica',
-          texto: 'Escribe una gramática lineal por la derecha que genere el lenguaje del AFD.',
-          lenguaje: { afd: PAR },
-          forma: 'LD',
-          explicacion: 'P aparece a la derecha (I ::= aP), así que ε va en un axioma nuevo: S ::= ε | bP | aI | b, P ::= bP | aI | b, I ::= aP | bI | a.',
-        },
-      ],
-      pistas: ['P ::= ε no vale: P aparece a la derecha. Hace falta un axioma nuevo con las reglas de P y ε.'],
-    },
-    {
-      id: '3.1-19',
-      tipo: 'disenar',
-      nombreTipo: 'Gramática → AFN',
-      titulo: 'De la gramática al autómata',
-      enunciado:
-        'Dibuja en el editor el AFN que corresponde a la gramática G = ({a, b}, {S, A}, S, {S ::= aS | bS | aA, A ::= b}). Cómo se hace: un estado por no terminal y uno final más; X ::= aY es una flecha de X a Y con a, y X ::= a, una flecha de X al estado final.',
-      alfabeto: ['a', 'b'],
-      lenguaje: { er: '(a|b)*ab' },
-      permiteAFN: true,
-      pruebas: ['ab', 'aab', 'ba', 'abab'],
-      alResolver: 'Genera (a + b)*ab, las palabras que acaban en ab. Para tener un AFD, la construcción de subconjuntos del tema 1.3.',
-    },
-    {
-      id: '3.1-20',
-      tipo: 'preguntas',
-      nombreTipo: 'LD → LI',
-      titulo: 'De lineal por la derecha a lineal por la izquierda',
-      enunciado: 'Convierte esta gramática lineal por la derecha en una lineal por la izquierda equivalente, con los tres pasos del 3.1-08. Aquí S aparece a la derecha (S ::= aS), así que en el paso 1 hay que añadir el no terminal nuevo B.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aS | bA; A ::= bA | b',
-      preguntas: [
-        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= aB | bA; A ::= bA | b; B ::= aB | bA' },
-        { k: 'gramatica', etiqueta: 'Paso 3', texto: 'Escribe la gramática lineal por la izquierda que sale del paso 3.', lenguaje: { gramatica: 'S ::= aS | bA; A ::= bA | b' }, forma: 'LI', explicacion: 'S ::= Ab, A ::= Ab | Bb | b, B ::= Ba | a.' },
-        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: 'a*bbb*' } },
-      ],
-      pistas: ['B recibe una copia de las reglas de S, también con la S cambiada por B: B ::= aB, no B ::= aS.'],
-    },
-    {
-      id: '3.1-21',
-      tipo: 'preguntas',
-      nombreTipo: 'LI → LD',
-      titulo: 'De lineal por la izquierda a lineal por la derecha',
-      enunciado: 'Convierte esta gramática lineal por la izquierda en una lineal por la derecha equivalente, con los tres pasos del 3.1-08. El axioma aparece a la derecha (S ::= Sb), así que en el paso 1 hay que añadir el no terminal nuevo B.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= Sb | Ab; A ::= Aa | a',
-      preguntas: [
-        { k: 'reglas', etiqueta: 'Paso 1', texto: 'Escribe la gramática que queda después del paso 1, con el no terminal nuevo B.', valor: 'S ::= Bb | Ab; A ::= Aa | a; B ::= Bb | Ab' },
-        { k: 'gramatica', etiqueta: 'Paso 3', texto: 'Escribe la gramática lineal por la derecha que sale del paso 3.', lenguaje: { gramatica: 'S ::= Sb | Ab; A ::= Aa | a' }, forma: 'LD', explicacion: 'S ::= aA, A ::= aA | bB | b, B ::= bB | b.' },
-        { k: 'er', texto: '¿Qué lenguaje generan las dos gramáticas? Dalo con una expresión regular.', lenguaje: { er: 'aa*bb*' } },
-      ],
-      pistas: ['En una LI, X ::= Ya es una flecha de X a Y con a.'],
-    },
-    {
-      id: '3.1-22',
       tipo: 'preguntas',
       nombreTipo: 'Ambigüedad',
       titulo: 'Una gramática ambigua y su arreglo',
@@ -429,6 +344,80 @@ export const tema31: Tema = {
         { k: 'numero', etiqueta: '(b)', texto: '¿Cuántos árboles de derivación distintos tiene la palabra aaa?', valor: 4, explicacion: 'Cada una de las dos primeras aes se pone por un lado o por el otro: aⁿ tiene 2ⁿ⁻¹.' },
         { k: 'er', etiqueta: '(c)', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'aa*' } },
         { k: 'gramatica', texto: 'Escribe una gramática que genere el mismo lenguaje y no sea ambigua.', lenguaje: { er: 'aa*' }, forma: 'noAmbigua', explicacion: 'S ::= aS | a. La ambigüedad es de la gramática: a⁺ no es inherentemente ambiguo.' },
+      ],
+    },
+    {
+      id: '3.1-19',
+      tipo: 'preguntas',
+      nombreTipo: 'Ambigüedad',
+      titulo: 'La resta: a - a - a',
+      enunciado:
+        'Con esta gramática, a - a - a se puede leer como (a - a) - a o como a - (a - a), que dan resultados distintos. Demuestra que es ambigua, cuenta árboles y escribe una equivalente que no lo sea.',
+      alfabeto: ['a', '-'],
+      gramatica: 'E ::= E-E | a',
+      preguntas: [
+        { k: 'ambigua', etiqueta: '(a)', texto: 'Escribe dos derivaciones por la izquierda distintas de a-a-a.', palabra: 'a-a-a' },
+        { k: 'numero', etiqueta: '(b)', texto: '¿Cuántos árboles de derivación distintos tiene a-a-a-a?', valor: 5, explicacion: 'Las mismas formas de poner los paréntesis que en a + a + a + a.' },
+        { k: 'er', etiqueta: '(c)', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'a(-a)*' } },
+        {
+          k: 'gramatica',
+          etiqueta: '(d)',
+          texto: 'Escribe una gramática que genere el mismo lenguaje y no sea ambigua.',
+          lenguaje: { gramatica: 'E ::= E-E | a' },
+          forma: 'noAmbigua',
+          explicacion: 'E ::= E-a | a agrupa por la izquierda, (a - a) - a, que es como se resta.',
+        },
+      ],
+    },
+    {
+      id: '3.1-20',
+      tipo: 'preguntas',
+      nombreTipo: 'Ambigüedad',
+      titulo: 'Más aes que bes',
+      enunciado:
+        'Demuestra que esta gramática es ambigua y escribe una equivalente que no lo sea. Pista: una a que va sola se puede poner antes o después de las que van emparejadas con una b.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= aS | aSb | ε',
+      preguntas: [
+        { k: 'ambigua', etiqueta: '(a)', texto: 'Demuestra que G es ambigua: elige una palabra y escribe dos derivaciones por la izquierda distintas.' },
+        { k: 'numero', etiqueta: '(b)', texto: '¿Cuántos árboles de derivación distintos tiene la palabra aaab?', valor: 3, explicacion: 'La a que va con la b puede ser cualquiera de las tres.' },
+        {
+          k: 'opcion',
+          etiqueta: '(c)',
+          texto: '¿Qué lenguaje genera G?',
+          opciones: ['{aⁿbᵐ | n ≥ m ≥ 0}', '{aⁿbⁿ | n ≥ 0}', 'a*b*', '{aⁿbᵐ | m ≥ n ≥ 0}'],
+          correcta: 0,
+        },
+        {
+          k: 'gramatica',
+          etiqueta: '(d)',
+          texto: 'Escribe una gramática que genere el mismo lenguaje y no sea ambigua.',
+          lenguaje: { gramatica: 'S ::= aS | aSb | ε' },
+          forma: 'noAmbigua',
+          explicacion: 'S ::= aS | T, T ::= aTb | ε: primero las aes sueltas y después las emparejadas.',
+        },
+      ],
+    },
+    {
+      id: '3.1-21',
+      tipo: 'preguntas',
+      nombreTipo: 'Ambigüedad',
+      titulo: 'Concatenar trozos',
+      enunciado: 'Demuestra que esta gramática es ambigua, cuenta árboles y escribe una equivalente que no lo sea. Pista: S ::= SS se puede partir por sitios distintos.',
+      alfabeto: ['a', 'b'],
+      gramatica: 'S ::= SS | ab',
+      preguntas: [
+        { k: 'ambigua', etiqueta: '(a)', texto: 'Escribe dos derivaciones por la izquierda distintas de ababab.', palabra: 'ababab' },
+        { k: 'numero', etiqueta: '(b)', texto: '¿Cuántos árboles de derivación distintos tiene abababab?', valor: 5 },
+        { k: 'er', etiqueta: '(c)', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'ab(ab)*' } },
+        {
+          k: 'gramatica',
+          etiqueta: '(d)',
+          texto: 'Escribe una gramática que genere el mismo lenguaje y no sea ambigua.',
+          lenguaje: { gramatica: 'S ::= SS | ab' },
+          forma: 'noAmbigua',
+          explicacion: 'S ::= abS | ab: cada paso añade un trozo por la izquierda.',
+        },
       ],
     },
   ],
