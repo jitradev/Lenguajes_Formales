@@ -1,402 +1,222 @@
-import { Pregunta, Tema } from '../tipos';
+import {
+  accesibles,
+  aFNC,
+  anulables,
+  G,
+  generativos,
+  Gramatica,
+  limpia,
+  mismasReglas,
+  sinEpsilon,
+  sinInnecesarias,
+  sinSuperfluas,
+  sinUnitarias,
+  textoGramatica,
+} from '../../automata/gramatica';
+import { EjPreguntas, Pregunta, Tema } from '../tipos';
 
-// Tema 3.2 · Gramáticas bien formadas y Forma Normal de Chomsky: limpiar,
-// quitar las reglas con ε y las redenominaciones, y pasar a FNC. Los ejercicios
-// del deck y de la tanda de esos temas, y otros del mismo estilo.
-
-const pasada = (n: number, valor: string[], explicacion?: string): Pregunta => ({ k: 'simbolos', texto: `Pasada ${n}: ¿qué símbolos se marcan en esta pasada? Escribe solo los nuevos.`, valor, explicacion });
+// Tema 3.2 · Gramáticas bien formadas y Forma Normal de Chomsky. Cada ejercicio
+// es completo: parte de una gramática y pide los resultados de cada paso en
+// orden. Los tres primeros llegan hasta la gramática limpia, los tres
+// siguientes hasta la gramática bien formada y el resto hasta la FNC. Las
+// respuestas de cada paso las calcula el motor, así que solo se escriben la
+// gramática y los textos.
 
 export const CLASE_32 = 'A ::= ABC | bA | aBb | a; B ::= B | Ba | bAa | a; C ::= C | c | Cb; D ::= a; E ::= FbB; F ::= EaA';
-export const CLASE_32_BIEN = 'A ::= ABC | bA | aBb | a; B ::= Ba | bAa | a; C ::= c | Cb';
+
+/** La gramática como texto de una respuesta, con las reglas del axioma primero. */
+const texto = (g: Gramatica) => textoGramatica({ ...g, P: [...g.P.filter((r) => r.izq === g.S), ...g.P.filter((r) => r.izq !== g.S)] });
+
+const iguales = (a: Gramatica, b: Gramatica) => {
+  const { sobran, faltan } = mismasReglas(a, b);
+  return !sobran.length && !faltan.length;
+};
+
+/** Un paso del algoritmo: si cambia algo, se pide la gramática que queda; si no, si cambia algo. */
+function paso(antes: Gramatica, despues: Gramatica, pide: string, nada: string): Pregunta {
+  if (iguales(antes, despues)) return { k: 'sino', texto: `${pide} ¿Cambia algo la gramática?`, valor: false, explicacion: nada };
+  return { k: 'reglas', texto: `${pide} Escribe la gramática que queda.`, valor: texto(despues) };
+}
+
+const noGenerativos = (g: Gramatica) => g.N.filter((A) => !generativos(g).has(A));
+const inaccesibles = (g: Gramatica) => g.N.filter((A) => !accesibles(g).has(A));
+
+interface Datos {
+  id: string;
+  titulo: string;
+  nombreTipo: string;
+  enunciado: string;
+  alfabeto: string[];
+  gramatica: string;
+  pistas?: string[];
+}
+
+/** Hasta la gramática limpia: generativos, superfluas, inaccesibles y el resultado. */
+function hastaLimpia(d: Datos): EjPreguntas {
+  const g = G(d.gramatica);
+  const sup = sinSuperfluas(sinInnecesarias(g));
+  return {
+    ...d,
+    tipo: 'preguntas',
+    preguntas: [
+      { k: 'simbolos', texto: '¿Qué no terminales no son generativos, es decir, nunca llegan a solo terminales?', valor: noGenerativos(g) },
+      paso(g, sup, 'Quita las reglas innecesarias (A ::= A) y las superfluas (las que usan un no terminal que no es generativo).', 'No hay reglas innecesarias ni superfluas.'),
+      { k: 'simbolos', texto: 'En la gramática que queda, ¿qué no terminales son inaccesibles desde el axioma?', valor: inaccesibles(sup) },
+      paso(sup, limpia(g), 'Quita las reglas de los no terminales inaccesibles.', 'No hay inaccesibles: la gramática ya está limpia.'),
+    ],
+  };
+}
+
+/** Hasta la gramática bien formada: limpia, anulables, sin ε, sin redenominaciones y limpia otra vez. */
+function pasosBienFormada(g: Gramatica): { preguntas: Pregunta[]; bien: Gramatica } {
+  const L = limpia(g);
+  const E = sinEpsilon(L);
+  const U = sinUnitarias(E);
+  const B = limpia(U);
+  return {
+    preguntas: [
+      paso(g, L, 'Limpia la gramática: quita las reglas innecesarias, las superfluas y las inaccesibles, en ese orden.', 'Ya está limpia.'),
+      { k: 'simbolos', texto: '¿Qué no terminales son anulables, es decir, pueden derivar ε?', valor: [...anulables(L)] },
+      paso(L, E, 'Quita las reglas con ε (U ::= ε con U distinto del axioma), añadiendo las versiones sin los anulables.', 'No hay reglas con ε que quitar.'),
+      paso(E, U, 'Quita las redenominaciones (A ::= B), dándole a cada no terminal las reglas de los que alcanza.', 'No hay redenominaciones.'),
+      paso(U, B, 'Limpia otra vez: al quitar ε y redenominaciones pueden quedar símbolos inaccesibles.', 'Ya está bien formada.'),
+    ],
+    bien: B,
+  };
+}
+
+function hastaBienFormada(d: Datos): EjPreguntas {
+  return { ...d, tipo: 'preguntas', preguntas: pasosBienFormada(G(d.gramatica)).preguntas };
+}
+
+/** Hasta la FNC: los pasos de la bien formada y después la FNC. */
+function hastaFNC(d: Datos): EjPreguntas {
+  const { preguntas, bien } = pasosBienFormada(G(d.gramatica));
+  return {
+    ...d,
+    tipo: 'preguntas',
+    preguntas: [
+      ...preguntas,
+      {
+        k: 'gramatica',
+        texto: 'Pasa la gramática bien formada a FNC: primero un no terminal para cada terminal de las reglas largas y después parte las reglas de más de dos no terminales.',
+        lenguaje: { gramatica: d.gramatica },
+        forma: 'FNC',
+        explicacion: `Por ejemplo, ${texto(aFNC(bien))}.`,
+      },
+    ],
+  };
+}
 
 export const tema32: Tema = {
   id: '3.2',
   titulo: 'Gramáticas bien formadas y FNC',
-  resumen: 'Limpiar una gramática, quitar las reglas con ε y las redenominaciones para dejarla bien formada, y pasarla a Forma Normal de Chomsky.',
+  resumen: 'Ejercicios completos: dejar una gramática limpia, dejarla bien formada (sin reglas con ε ni redenominaciones) y pasarla a Forma Normal de Chomsky.',
   ejercicios: [
-    // ------------------------------------------------------------ limpiar
-    {
+    // ------------------------------------------------------------ hasta la gramática limpia
+    hastaLimpia({
       id: '3.2-01',
-      tipo: 'preguntas',
       nombreTipo: 'Limpiar',
-      titulo: 'Símbolos inaccesibles',
-      enunciado:
-        'Busca los símbolos inaccesibles marcando pasada a pasada los accesibles. Cómo se hace: U es accesible si S ⇒* xUy. En la pasada 1 se marca el axioma y, en cada pasada, todo lo que aparece a la derecha de las reglas de lo que se acaba de marcar, terminales incluidos.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= aA; A ::= Bc; B ::= bA; C ::= c',
-      preguntas: [
-        pasada(1, ['S']),
-        pasada(2, ['a', 'A']),
-        pasada(3, ['B', 'c']),
-        pasada(4, ['b']),
-        { k: 'simbolos', texto: '¿Qué símbolos (terminales o no terminales) son inaccesibles?', valor: ['C'] },
-        { k: 'sino', texto: '¿Genera alguna palabra?', valor: false, explicacion: 'A ::= Bc y B ::= bA se llaman sin salida: ni A, ni B, ni S son generativos.' },
-      ],
-    },
-    {
-      id: '3.2-02',
-      tipo: 'preguntas',
-      nombreTipo: 'Limpiar',
-      titulo: 'Reglas superfluas',
-      enunciado:
-        'Quita las reglas superfluas y después los símbolos inaccesibles. Las reglas superfluas no ayudan a formar palabras porque tienen algún no terminal que nunca llega a solo terminales. Cómo se hace: se marcan los generativos pasada a pasada y se borran todas las reglas donde aparece uno que no lo es.',
-      alfabeto: ['e', 'f'],
-      gramatica: 'S ::= Be; A ::= Ae | e; B ::= Ce | Af; C ::= Cf; D ::= f',
-      preguntas: [
-        pasada(1, ['A', 'D'], 'D ::= f y A ::= e: solo terminales.'),
-        pasada(2, ['B'], 'B ::= Af, con A marcado.'),
-        pasada(3, ['S'], 'S ::= Be, con B marcado.'),
-        { k: 'reglas', texto: 'Escribe la gramática que queda sin reglas superfluas y, después, sin símbolos inaccesibles.', valor: 'S ::= Be; A ::= Ae | e; B ::= Af', explicacion: 'Sin C, D queda inaccesible.' },
-        { k: 'er', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'ee*fe' } },
-      ],
-    },
-    {
-      id: '3.2-03',
-      tipo: 'preguntas',
-      nombreTipo: 'Limpiar',
-      titulo: 'El orden importa',
-      enunciado: 'Limpia la gramática en los dos órdenes posibles y compara. Borrar una regla superflua puede dejar símbolos sin acceso, pero al revés no pasa.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= AB | a; A ::= a; B ::= bB',
-      preguntas: [
-        { k: 'reglas', etiqueta: '(a)', texto: 'Quita primero los símbolos inaccesibles y luego las reglas superfluas. Escribe la gramática que queda.', valor: 'S ::= a; A ::= a' },
-        { k: 'reglas', etiqueta: '(b)', texto: 'Ahora al revés: primero las reglas superfluas y luego los símbolos inaccesibles. Escribe la gramática que queda.', valor: 'S ::= a' },
-        {
-          k: 'opcion',
-          texto: '¿Cuál es el orden seguro?',
-          opciones: ['Innecesarias, inaccesibles, superfluas', 'Innecesarias, superfluas, inaccesibles', 'Da igual'],
-          correcta: 1,
-        },
-      ],
-    },
-    {
-      id: '3.2-04',
-      tipo: 'preguntas',
-      nombreTipo: 'Actividad',
       titulo: 'Limpiad esta gramática',
-      enunciado: 'Limpia la gramática: quita las reglas innecesarias (A ::= A), las superfluas y las inaccesibles, en ese orden.',
+      enunciado:
+        'Actividad del deck. Limpia la gramática paso a paso: primero las reglas innecesarias y las superfluas, y después las inaccesibles. El orden importa: borrar una regla superflua puede dejar símbolos sin acceso, pero al revés no pasa.',
       alfabeto: ['a', 'b', 'c'],
       gramatica: 'S ::= aS | bA | S; A ::= b | aC; B ::= c | bB; C ::= Cb',
-      preguntas: [
-        { k: 'simbolos', texto: '¿Qué no terminales no son generativos, es decir, nunca llegan a solo terminales?', valor: ['C'] },
-        { k: 'simbolos', texto: 'Después de quitar las superfluas, ¿qué no terminales son inaccesibles?', valor: ['B'] },
-        { k: 'reglas', texto: 'Escribe la gramática limpia.', valor: 'S ::= aS | bA; A ::= b', explicacion: 'Fuera S ::= S (innecesaria), C ::= Cb y A ::= aC (superfluas) y las de B (inaccesible).' },
-        { k: 'er', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'a*bb' } },
-      ],
-    },
-    {
-      id: '3.2-05',
-      tipo: 'preguntas',
-      nombreTipo: 'Limpiar',
-      titulo: 'Inaccesibles, terminales incluidos',
-      enunciado: 'Busca los símbolos inaccesibles marcando pasada a pasada los accesibles, terminales incluidos.',
-      alfabeto: ['a', 'b', 'c', 'd', 'e'],
-      gramatica: 'S ::= aA | bB; A ::= aA | c; B ::= bB | d; C ::= cD; D ::= dC | e; E ::= a',
-      preguntas: [
-        pasada(1, ['S']),
-        pasada(2, ['a', 'A', 'b', 'B']),
-        pasada(3, ['c', 'd']),
-        { k: 'simbolos', texto: '¿Qué símbolos (terminales o no terminales) son inaccesibles?', valor: ['C', 'D', 'E', 'e'], explicacion: 'C no es accesible aunque D ::= dC: D tampoco lo es.' },
-        { k: 'er', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'aa*c|bb*d' } },
-      ],
-    },
-    {
-      id: '3.2-06',
-      tipo: 'preguntas',
+    }),
+    hastaLimpia({
+      id: '3.2-02',
       nombreTipo: 'Limpiar',
       titulo: 'Todo lo que usa C cae',
-      enunciado: 'Limpia la gramática: marca los generativos, quita las reglas superfluas y después los símbolos inaccesibles. Pista: C ::= cC no termina nunca, así que cae todo lo que usa C.',
+      enunciado: 'Limpia la gramática paso a paso. Pista: C ::= cC no termina nunca, así que cae toda regla que use C.',
       alfabeto: ['a', 'b', 'c', 'd'],
       gramatica: 'S ::= AB | CD; A ::= aA | a; B ::= bB | AC | b; C ::= cC; D ::= d',
-      preguntas: [
-        pasada(1, ['A', 'B', 'D']),
-        pasada(2, ['S']),
-        { k: 'simbolos', texto: 'Después de borrar las reglas superfluas, ¿qué no terminal queda inaccesible?', valor: ['D'] },
-        { k: 'reglas', texto: 'Escribe la gramática limpia.', valor: 'S ::= AB; A ::= aA | a; B ::= bB | b' },
-        { k: 'er', texto: '¿Qué lenguaje genera? Dalo con una expresión regular.', lenguaje: { er: 'aa*bb*' } },
-      ],
-    },
-    {
-      id: '3.2-07',
-      tipo: 'preguntas',
-      nombreTipo: 'Limpiar',
-      titulo: 'Dos órdenes, dos resultados',
-      enunciado: 'Limpia la gramática en los dos órdenes y compara los resultados. Pista: B no termina, porque D ::= Db tampoco.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= aSb | AB | C | S; A ::= aA | a; B ::= bD; C ::= cC | E; D ::= Db; E ::= c',
-      preguntas: [
-        { k: 'reglas', etiqueta: '(a)', texto: 'Límpiala en el orden innecesarias, inaccesibles, superfluas, y escribe la gramática que queda.', valor: 'S ::= aSb | C; A ::= aA | a; C ::= cC | E; E ::= c' },
-        { k: 'reglas', etiqueta: '(b)', texto: 'Ahora en el orden seguro (innecesarias, superfluas, inaccesibles) y escribe la gramática que queda.', valor: 'S ::= aSb | C; C ::= cC | E; E ::= c' },
-        { k: 'sino', texto: '¿Dan lo mismo?', valor: false, explicacion: 'A solo era accesible a través de S ::= AB, que cae por superflua.' },
-        { k: 'gramatica', texto: 'Escribe otra gramática que genere el mismo lenguaje, sin el no terminal E.', lenguaje: { gramatica: 'S ::= aSb | C; C ::= cC | c' }, explicacion: 'aⁿc⁺bⁿ.' },
-      ],
-    },
-    {
-      id: '3.2-08',
-      tipo: 'preguntas',
+    }),
+    hastaLimpia({
+      id: '3.2-03',
       nombreTipo: 'Limpiar',
       titulo: 'Limpiar de principio a fin',
-      enunciado:
-        'Limpia la gramática: quita las reglas innecesarias (A ::= A), después las superfluas (marcando los generativos) y por último las inaccesibles (marcando los accesibles).',
+      enunciado: 'Limpia la gramática paso a paso. Fíjate en qué no terminales solo se alcanzaban a través de reglas superfluas.',
       alfabeto: ['a', 'b', 'c', 'd', 'e'],
       gramatica: 'S ::= aAB | bC | S; A ::= aA | a; B ::= bB; C ::= c | aD; D ::= d; E ::= e',
-      preguntas: [
-        { k: 'simbolos', texto: '¿Qué no terminales no son generativos, es decir, nunca llegan a solo terminales?', valor: ['B'], explicacion: 'B ::= bB no termina nunca.' },
-        {
-          k: 'simbolos',
-          texto: 'Después de quitar las superfluas, ¿qué no terminales son inaccesibles?',
-          valor: ['A', 'E'],
-          explicacion: 'A solo se alcanzaba con S ::= aAB, que era superflua. A E no se llega nunca.',
-        },
-        { k: 'reglas', texto: 'Escribe la gramática limpia.', valor: 'S ::= bC; C ::= c | aD; D ::= d' },
-        { k: 'conjunto', texto: '¿Qué lenguaje genera? Escribe todas sus palabras.', valor: ['bc', 'bad'] },
-      ],
-    },
-    // ------------------------------------------------------------ reglas con ε
-    {
-      id: '3.2-09',
-      tipo: 'preguntas',
+    }),
+    // ------------------------------------------------------------ hasta la gramática bien formada
+    hastaBienFormada({
+      id: '3.2-04',
       nombreTipo: 'Bien formada',
-      titulo: 'Quitar las reglas con ε',
-      enunciado: 'Quita las reglas con ε (U ::= ε con U distinto del axioma). Cómo se hace: se borra U ::= ε y, por cada regla V ::= xUy con U a la derecha, se añade V ::= xy si no existe ya. Se repite hasta que no quede ninguna U ::= ε.',
+      titulo: 'Quitar ε y redenominaciones',
+      enunciado:
+        'Ejemplo del deck. Deja la gramática bien formada paso a paso: limpia, sin reglas con ε, sin redenominaciones y limpia otra vez. Al quitar ε pueden aparecer redenominaciones nuevas.',
       alfabeto: ['a', 'b'],
       gramatica: 'S ::= RQ | aSb | R; R ::= aRQ | a; Q ::= Qb | ε',
-      preguntas: [
-        { k: 'simbolos', texto: '¿Qué no terminales pueden derivar ε (son anulables)?', valor: ['Q'] },
-        { k: 'reglas', texto: 'Escribe la gramática sin reglas con ε.', valor: 'S ::= RQ | aSb | R; R ::= aRQ | a | aR; Q ::= Qb | b', explicacion: 'S ::= RQ daría S ::= R, que ya está. R ::= aRQ da R ::= aR. Q ::= Qb da Q ::= b.' },
-      ],
-    },
-    {
-      id: '3.2-10',
-      tipo: 'preguntas',
+    }),
+    hastaBienFormada({
+      id: '3.2-05',
       nombreTipo: 'Bien formada',
-      titulo: 'Quitar ε con una redenominación',
-      enunciado: 'Quita las reglas con ε de la gramática. Pista: B da ε directamente.',
+      titulo: 'Anulables a través de otro',
+      enunciado: 'Deja la gramática bien formada paso a paso. Pista: B da ε directamente, y A también puede, a través de A ::= B.',
       alfabeto: ['a', 'b', 'c'],
       gramatica: 'S ::= aAb; A ::= aAb | B; B ::= cB | ε',
-      preguntas: [
-        { k: 'simbolos', etiqueta: '(a)', texto: '¿Qué no terminales pueden derivar ε (son anulables)?', valor: ['A', 'B'], explicacion: 'B por B ::= ε, y A por A ::= B.' },
-        { k: 'reglas', etiqueta: '(b)', texto: 'Escribe la gramática sin reglas con ε.', valor: 'S ::= aAb | ab; A ::= aAb | ab | B; B ::= cB | c' },
-        { k: 'sino', etiqueta: '(c)', texto: '¿Queda alguna regla de redenominación?', valor: true, explicacion: 'A ::= B, que ya estaba.' },
-      ],
-    },
-    // ------------------------------------------------------------ redenominaciones
-    {
-      id: '3.2-11',
-      tipo: 'preguntas',
-      nombreTipo: 'Bien formada',
-      titulo: 'Quitar las redenominaciones',
-      enunciado: 'Quita las redenominaciones, las reglas U ::= V con un solo no terminal a la derecha. Cómo se hace: se borra U ::= V y, por cada regla V ::= x, se añade U ::= x si no existe ya. Se repite hasta que no quede ninguna.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= RQ | aSb | R; R ::= aRQ | aR | a; Q ::= Qb | b',
-      preguntas: [{ k: 'reglas', texto: 'Escribe la gramática sin redenominaciones.', valor: 'S ::= RQ | aSb | aRQ | aR | a; R ::= aRQ | aR | a; Q ::= Qb | b', explicacion: 'S ::= R se cambia por las tres reglas de R. Ahora está bien formada.' }],
-    },
-    {
-      id: '3.2-12',
-      tipo: 'preguntas',
-      nombreTipo: 'Bien formada',
-      titulo: 'Redenominaciones en cadena',
-      enunciado: 'Quita las redenominaciones (reglas A ::= B) de dos gramáticas. Cómo se hace: cada no terminal recibe las reglas que no son de redenominación de todos los no terminales a los que llega por cadenas A ::= B, B ::= C…',
-      alfabeto: ['a', 'b', 'c'],
-      preguntas: [
-        { k: 'reglas', etiqueta: '(a)', texto: 'Quita A ::= B de `S ::= aAb | ab; A ::= aAb | ab | B; B ::= cB | c` (el resultado del 3.2-10).', valor: 'S ::= aAb | ab; A ::= aAb | ab | cB | c; B ::= cB | c' },
-        { k: 'reglas', etiqueta: '(b)', texto: 'Quita todas las redenominaciones de `S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c`, sin limpiar todavía.', valor: 'S ::= aS | b | bB | c; A ::= b | bB | c; B ::= bB | c; C ::= c' },
-        { k: 'reglas', texto: 'Ahora limpia la gramática de (b) y escribe la que queda.', valor: 'S ::= aS | b | bB | c; B ::= bB | c', explicacion: 'A y C quedan inaccesibles.' },
-      ],
-      pistas: ['En (b), S alcanza A, B y C; A alcanza B y C; B alcanza C.'],
-    },
-    {
-      id: '3.2-13',
-      tipo: 'preguntas',
-      nombreTipo: 'Bien formada',
-      titulo: 'Redenominaciones en círculo',
-      enunciado:
-        'Quita las redenominaciones y limpia la gramática. Aquí forman un círculo, S ::= A, A ::= B y B ::= S: cada no terminal alcanza a los otros dos y recibe todas sus reglas que no son de redenominación.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= A | aSa; A ::= B | b; B ::= S | c',
-      preguntas: [
-        { k: 'reglas', texto: 'Escribe la gramática sin redenominaciones, sin limpiar todavía.', valor: 'S ::= aSa | b | c; A ::= b | aSa | c; B ::= c | aSa | b' },
-        { k: 'reglas', texto: 'Ahora limpia la gramática y escribe la que queda.', valor: 'S ::= aSa | b | c', explicacion: 'A y B quedan inaccesibles.' },
-      ],
-    },
-    // ------------------------------------------------------------ bien formada, de principio a fin
-    {
-      id: '3.2-14',
-      tipo: 'preguntas',
+    }),
+    hastaBienFormada({
+      id: '3.2-06',
       nombreTipo: 'Bien formada',
       titulo: 'Bien formada, de principio a fin',
-      enunciado: 'Deja la gramática bien formada: límpiala, quita las reglas con ε, quita las redenominaciones (que aparecen al quitar ε) y repasa que siga limpia.',
+      enunciado:
+        'Deja la gramática bien formada paso a paso. Hay de todo: una regla innecesaria, un no terminal que no termina, una regla con ε y, al quitarla, una redenominación.',
       alfabeto: ['a', 'b', 'c', 'd'],
       gramatica: 'S ::= aSc | AB | D; A ::= aA | ε; B ::= B | b; D ::= Dd',
-      preguntas: [
-        { k: 'reglas', texto: 'Escribe la gramática bien formada.', valor: 'S ::= aSc | AB | b; A ::= aA | a; B ::= b', explicacion: 'B ::= B es innecesaria y D superfluo. Al quitar la ε de A, S ::= AB da S ::= B, que es de redenominación y se cambia por S ::= b.' },
-        {
-          k: 'opcion',
-          texto: '¿Qué lenguaje genera?',
-          opciones: ['{aᵐbcⁿ | m ≥ n ≥ 0}', '{aⁿbcⁿ | n ≥ 0}', 'a*bc*', '{aᵐbcⁿ | n ≥ m ≥ 0}'],
-          correcta: 0,
-        },
-      ],
-    },
-    {
-      id: '3.2-15',
-      tipo: 'preguntas',
-      nombreTipo: 'Bien formada',
-      titulo: 'Anulables en cadena',
-      enunciado:
-        'Deja la gramática bien formada. Al buscar los anulables, cuenta también los que llegan a ε a través de otros: si B ::= A y A es anulable, B también lo es.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= AbA | B; A ::= aA | ε; B ::= cB | A',
-      preguntas: [
-        { k: 'simbolos', texto: '¿Qué no terminales pueden derivar ε (son anulables)?', valor: ['A', 'B', 'S'], explicacion: 'A por A ::= ε, B por B ::= A y S por S ::= B.' },
-        {
-          k: 'reglas',
-          texto: 'Escribe la gramática sin reglas con ε.',
-          valor: 'S ::= AbA | B | bA | Ab | b | ε; A ::= aA | a; B ::= cB | A | c',
-          explicacion: 'Como S es anulable y no aparece a la derecha, se queda S ::= ε.',
-        },
-        {
-          k: 'reglas',
-          texto: 'Ahora quita las redenominaciones (S ::= B y B ::= A) y escribe la gramática bien formada.',
-          valor: 'S ::= AbA | bA | Ab | b | ε | aA | a | cB | c; A ::= aA | a; B ::= cB | c | aA | a',
-        },
-      ],
-    },
-    // ------------------------------------------------------------ Forma Normal de Chomsky
-    {
-      id: '3.2-16',
-      tipo: 'preguntas',
+    }),
+    // ------------------------------------------------------------ hasta la FNC
+    hastaFNC({
+      id: '3.2-07',
       nombreTipo: 'FNC',
-      titulo: 'Forma Normal de Chomsky',
-      enunciado: 'Una gramática bien formada está en Forma Normal de Chomsky (FNC) si todas sus reglas son A ::= BC (dos no terminales) o A ::= a (un terminal) y, si hace falta, S ::= ε. Responde sobre esta gramática, que ya está en FNC, y pasa otra a FNC.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= ε | a | NN; N ::= AB; A ::= a; B ::= b',
-      preguntas: [
-        { k: 'conjunto', texto: '¿Qué lenguaje genera? Escribe todas sus palabras.', valor: ['', 'a', 'abab'] },
-        {
-          k: 'opcion',
-          texto: 'Para pasar la regla A ::= aBb a FNC usando D ::= a y F ::= b, ¿qué reglas salen?',
-          opciones: ['A ::= DBF', 'A ::= DE, E ::= BF', 'A ::= aE, E ::= Bb', 'A ::= DB, B ::= F'],
-          correcta: 1,
-          explicacion: 'Primero los terminales (A ::= DBF) y después se agrupan los dos últimos en uno nuevo.',
-        },
-        { k: 'gramatica', texto: 'Pasa `S ::= aSb | ab` a FNC y escribe la gramática entera.', lenguaje: { gramatica: 'S ::= aSb | ab' }, forma: 'FNC', explicacion: 'Por ejemplo, S ::= AC | AB, C ::= SB, A ::= a, B ::= b.' },
-      ],
-    },
-    {
-      id: '3.2-17',
-      tipo: 'preguntas',
-      nombreTipo: 'FNC',
-      titulo: 'aⁿbⁿ en FNC',
-      enunciado: 'Pasa G a Forma Normal de Chomsky. Pista: un no terminal para cada terminal, y partir aSb en dos.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aSb | ab',
-      preguntas: [{ k: 'gramatica', texto: 'Escribe G en Forma Normal de Chomsky.', lenguaje: { gramatica: 'S ::= aSb | ab' }, forma: 'FNC', explicacion: 'S ::= AC | AB, C ::= SB, A ::= a, B ::= b.' }],
-      pistas: ['En FNC no se mezclan: S ::= aB no vale, hay que cambiar la a por un no terminal.'],
-    },
-    {
-      id: '3.2-18',
-      tipo: 'preguntas',
-      nombreTipo: 'FNC',
-      titulo: 'Palíndromos con centro en FNC',
-      enunciado: 'Pasa G a FNC y cuenta los pasos de una derivación. En FNC cada paso o parte un no terminal en dos o pone un terminal.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= aSa | bSb | c',
-      preguntas: [
-        { k: 'gramatica', etiqueta: '(a)', texto: 'Escribe G en FNC.', lenguaje: { gramatica: 'S ::= aSa | bSb | c' }, forma: 'FNC', explicacion: 'S ::= AX | BY | c, X ::= SA, Y ::= SB, A ::= a, B ::= b.' },
-        { k: 'numero', etiqueta: '(b)', texto: '¿En cuántos pasos se deriva abcba con una gramática en FNC?', valor: 9, explicacion: 'Una palabra de n símbolos se deriva en 2n − 1 pasos: n − 1 que parten y n que ponen terminales.' },
-        {
-          k: 'derivacion',
-          texto: 'Compruébalo: deriva abcba con esta gramática en FNC.',
-          gramatica: 'S ::= AX | BY | c; X ::= SA; Y ::= SB; A ::= a; B ::= b',
-          palabra: 'abcba',
-        },
-      ],
-    },
-    {
-      id: '3.2-19',
-      tipo: 'preguntas',
-      nombreTipo: 'Ejercicio de clase',
-      titulo: 'De principio a fin: bien formada y en FNC',
-      enunciado: 'Deja G bien formada (limpia, sin reglas con ε y sin redenominaciones) y después pásala a FNC. El axioma es A.',
+      titulo: 'El ejercicio de clase',
+      enunciado: 'Ejercicio de clase. Deja G bien formada paso a paso y después pásala a FNC. El axioma es A.',
       alfabeto: ['a', 'b', 'c'],
       gramatica: CLASE_32,
-      preguntas: [
-        { k: 'simbolos', texto: 'Al limpiarla, ¿qué no terminales desaparecen?', valor: ['D', 'E', 'F'], explicacion: 'E y F se necesitan la una a la otra (superfluas); D es inaccesible.' },
-        { k: 'reglas', texto: 'Escribe la gramática bien formada.', valor: CLASE_32_BIEN, explicacion: 'Fuera B ::= B y C ::= C (innecesarias), E y F (superfluas) y D (inaccesible). No hay reglas con ε ni de redenominación.' },
-        {
-          k: 'gramatica',
-          texto: 'Escribe la gramática en FNC. Puedes usar D ::= a y F ::= b para los terminales.',
-          lenguaje: { gramatica: CLASE_32_BIEN },
-          forma: 'FNC',
-          hasta: 7,
-          explicacion: 'A ::= DE | AG | FA | a, B ::= BD | FH | a, C ::= c | CF, D ::= a, E ::= BF, F ::= b, G ::= BC, H ::= AD.',
-        },
-      ],
-      pistas: ['Limpia primero: sobran dos reglas innecesarias y tres no terminales.'],
-    },
-    {
-      id: '3.2-20',
-      tipo: 'preguntas',
+      pistas: ['Al limpiar sobran dos reglas innecesarias y tres no terminales: E y F no son generativos, y D es inaccesible.'],
+    }),
+    hastaFNC({
+      id: '3.2-08',
       nombreTipo: 'FNC',
-      titulo: 'Reutilizar no terminales',
-      enunciado:
-        'Pasa G a Forma Normal de Chomsky. Antes de crear un no terminal para un terminal, mira si ya hay uno que solo da ese terminal: aquí A ::= a y B ::= b.',
-      alfabeto: ['a', 'b'],
-      gramatica: 'S ::= aAbB | ab; A ::= a; B ::= b',
-      preguntas: [
-        {
-          k: 'gramatica',
-          texto: 'Escribe G en Forma Normal de Chomsky.',
-          lenguaje: { gramatica: 'S ::= aAbB | ab; A ::= a; B ::= b' },
-          forma: 'FNC',
-          explicacion: 'S ::= AABB pasa a S ::= AC, C ::= AD, D ::= BB, y S ::= ab a S ::= AB.',
-        },
-        { k: 'numero', texto: '¿Cuántos no terminales nuevos hacen falta como mínimo?', valor: 2, explicacion: 'Los dos que parten AABB: C ::= AD y D ::= BB. Para los terminales sirven A y B.' },
-      ],
-    },
-    {
-      id: '3.2-21',
-      tipo: 'preguntas',
-      nombreTipo: 'FNC',
-      titulo: 'Terminales a los dos lados',
-      enunciado: 'Pasa G a Forma Normal de Chomsky. La gramática ya está bien formada.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= aSb | Sc | c',
-      preguntas: [
-        {
-          k: 'gramatica',
-          texto: 'Escribe G en Forma Normal de Chomsky.',
-          lenguaje: { gramatica: 'S ::= aSb | Sc | c' },
-          forma: 'FNC',
-          explicacion: 'Por ejemplo, S ::= AD | SC | c, D ::= SB, A ::= a, B ::= b, C ::= c. S ::= c se queda: ya es A ::= a.',
-        },
-        {
-          k: 'opcion',
-          texto: 'S ::= c ya tiene un terminal solo. ¿Puede servir S para cambiar la c de S ::= Sc?',
-          opciones: ['No: S genera más palabras que c, hace falta C ::= c', 'Sí: S ::= SS', 'Sí, porque S ::= c ya está en FNC'],
-          correcta: 0,
-        },
-      ],
-    },
-    {
-      id: '3.2-22',
-      tipo: 'preguntas',
-      nombreTipo: 'FNC',
-      titulo: 'Otra de principio a fin',
-      enunciado: 'Deja G bien formada (limpia, sin reglas con ε y sin redenominaciones) y después pásala a FNC.',
+      titulo: 'Una ε y una redenominación',
+      enunciado: 'Deja G bien formada paso a paso y después pásala a FNC.',
       alfabeto: ['a', 'b'],
       gramatica: 'S ::= AB | aS; A ::= aA | ε; B ::= b | bB',
-      preguntas: [
-        { k: 'reglas', texto: 'Escribe la gramática bien formada.', valor: 'S ::= AB | aS | b | bB; A ::= aA | a; B ::= b | bB', explicacion: 'Al quitar A ::= ε, S ::= AB da S ::= B, que se cambia por las reglas de B.' },
-        {
-          k: 'gramatica',
-          texto: 'Escribe la gramática en FNC.',
-          lenguaje: { gramatica: 'S ::= AB | aS; A ::= aA | ε; B ::= b | bB' },
-          forma: 'FNC',
-          explicacion: 'Por ejemplo, S ::= AB | CS | b | DB, A ::= CA | a, B ::= b | DB, C ::= a, D ::= b.',
-        },
-      ],
-    },
+      pistas: ['Al quitar A ::= ε, S ::= AB da S ::= B, que es una redenominación.'],
+    }),
+    hastaFNC({
+      id: '3.2-09',
+      nombreTipo: 'FNC',
+      titulo: 'Superfluas, ε y redenominaciones',
+      enunciado: 'Deja G bien formada paso a paso y después pásala a FNC.',
+      alfabeto: ['a', 'b', 'c', 'd'],
+      gramatica: 'S ::= aAb | B | S; A ::= aA | C | ε; B ::= bB | D; C ::= c; D ::= Dd; E ::= a',
+      pistas: ['D no termina nunca, y B tampoco, porque solo sale de él por D.'],
+    }),
+    hastaFNC({
+      id: '3.2-10',
+      nombreTipo: 'FNC',
+      titulo: 'Tres no terminales a la derecha',
+      enunciado: 'Deja G bien formada paso a paso y después pásala a FNC. S ::= ABC tiene tres no terminales: en FNC hay que partirla.',
+      alfabeto: ['a', 'b', 'c'],
+      gramatica: 'S ::= ABC | a; A ::= aA | ε; B ::= bB | b; C ::= C | cA | c',
+    }),
+    hastaFNC({
+      id: '3.2-11',
+      nombreTipo: 'FNC',
+      titulo: 'Recursión por la izquierda',
+      enunciado: 'Deja G bien formada paso a paso y después pásala a FNC.',
+      alfabeto: ['a', 'b', 'c'],
+      gramatica: 'S ::= AaB | bB; A ::= Aa | B | ε; B ::= b | Bb; C ::= cS',
+    }),
+    hastaFNC({
+      id: '3.2-12',
+      nombreTipo: 'FNC',
+      titulo: 'Redenominaciones en cadena',
+      enunciado: 'Deja G bien formada paso a paso y después pásala a FNC. Pista: S ::= C, C ::= D y D ::= E forman una cadena de redenominaciones.',
+      alfabeto: ['a', 'b', 'c', 'd', 'e'],
+      gramatica: 'S ::= AB | C; A ::= aAb | ε; B ::= bB | b; C ::= cC | D; D ::= Dd | E; E ::= e',
+    }),
   ],
 };

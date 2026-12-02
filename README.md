@@ -40,7 +40,7 @@ Las expresiones se escriben con la notación de clase: `|` o `+` para la unión,
 Los temas 3.1 y 3.2 van en el mismo bloque, como en el material de clase (los dos decks son del Bloque III). Cada tema se centra en tres tipos de ejercicio, con los del deck y la tanda que les corresponden y otros nuevos del mismo estilo:
 
 - **3.1 · Gramáticas** (21): tipo de Chomsky de una gramática, de lineal por la derecha a lineal por la izquierda y al revés, y árboles y ambigüedad.
-- **3.2 · Gramáticas bien formadas y FNC** (22): limpiar, quitar las reglas con ε y las redenominaciones, la gramática bien formada de principio a fin y la Forma Normal de Chomsky.
+- **3.2 · Gramáticas bien formadas y FNC** (12): ejercicios completos sobre una sola gramática, con el resultado de cada paso en orden. Los tres primeros llegan hasta la gramática limpia, los tres siguientes hasta la bien formada (sin reglas con ε ni redenominaciones) y los seis últimos hasta la FNC. Las preguntas de cada paso las construye el motor a partir de la gramática (`hastaLimpia`, `hastaBienFormada` y `hastaFNC` en `tema32.ts`); si un paso no cambia nada, se pregunta si cambia algo en lugar de pedir otra vez las reglas. Las pruebas comparan los pasos con las soluciones del material de clase.
 
 Las preguntas de derivar y de ambigüedad enseñan una derivación de ejemplo con otra palabra, y cada pregunta explica debajo cómo se escribe la respuesta.
 

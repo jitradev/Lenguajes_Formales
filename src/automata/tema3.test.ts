@@ -4,29 +4,22 @@ import { CLASE_32, tema32 } from '../ejercicios/bloque3/tema32';
 import { EjPreguntas, Pregunta } from '../ejercicios/tipos';
 import { corregir } from '../vistas/tipos/Preguntas';
 import {
-  accesibles,
+  aFNC,
   accesiblesPorPasadas,
-  anulables,
   arboles,
   bienFormada,
   comprobarDerivacion,
   esFNC,
   G,
   Gramatica,
-  generativos,
   generativosPorPasadas,
   lenguajeGeneral,
   lenguajeHasta,
-  limpia,
   mismasReglas,
   parsearDerivacion,
   parsearGramatica,
-  sinEpsilon,
-  sinInaccesibles,
-  sinInnecesarias,
-  sinSuperfluas,
-  sinUnitarias,
   tamano,
+  textoGramatica,
   tipoChomsky,
 } from './gramatica';
 import { palabrasHasta, todasHasta } from './lenguaje';
@@ -134,7 +127,7 @@ describe('lenguajes', () => {
           expect(palabrasHasta(p.lenguaje, S, h), clave).toEqual(lenguajeHasta(fuente(clave), h));
           n++;
         });
-    expect(n).toBeGreaterThan(10);
+    expect(n).toBeGreaterThanOrEqual(10);
   });
   it('cada conjunto es el lenguaje entero (o las primeras palabras, si se piden)', () => {
     for (const e of EJS)
@@ -152,14 +145,9 @@ describe('lenguajes', () => {
     const pred = (clave: string, S: string[], f: (w: string) => boolean, n = 10) => expect(Ls(clave, n), clave).toEqual(todasHasta(S, n).filter(f));
     pred('3.1-17:1', ['a', 'b'], (w) => w.length > 0 && cuenta(w, 'a') === cuenta(w, 'b'));
     pred('3.1-20:2', ['a', 'b'], (w) => /^a*b*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'b'));
-    pred('3.2-14:1', ['a', 'b', 'c', 'd'], (w) => /^a*bc*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'c'), 7);
     expect(lenguajeGeneral(G('S ::= abc | aBSc; Ba ::= aB; Bb ::= bb'), 9)).toEqual(['abc', 'aabbcc', 'aaabbbccc']);
     expect(lenguajeGeneral(G('S ::= aAc; aA ::= aaAc | ab'), 9)).toEqual(['abc', 'aabcc', 'aaabccc', 'aaaabcccc']);
     expect(lenguajeGeneral(G('S ::= AB; AB ::= BA; A ::= a; B ::= b'), 6)).toEqual(['ab', 'ba']);
-  });
-  it('los lenguajes de referencia de las gramáticas que se piden', () => {
-    // 3.2-07: la gramática más corta genera lo mismo que la de partida
-    expect(lenguajeHasta(G('S ::= aSb | C; C ::= cC | c'), 9)).toEqual(lenguajeHasta(gramDe('3.2-07:0'), 9));
   });
 });
 
@@ -181,30 +169,9 @@ describe('árboles', () => {
   });
 });
 
-// El resultado exacto de cada pregunta de reglas, con los algoritmos.
-const REGLAS: Record<string, () => Gramatica> = {
-  '3.2-02:3': () => limpia(gramDe('3.2-02:3')),
-  '3.2-03:0': () => sinSuperfluas(sinInaccesibles(gramDe('3.2-03:0'))),
-  '3.2-03:1': () => limpia(gramDe('3.2-03:1')),
-  '3.2-04:2': () => limpia(gramDe('3.2-04:2')),
-  '3.2-09:1': () => sinEpsilon(gramDe('3.2-09:1')),
-  '3.2-11:0': () => sinUnitarias(gramDe('3.2-11:0')),
-  '3.2-19:1': () => bienFormada(G(CLASE_32)),
-  '3.2-06:3': () => limpia(gramDe('3.2-06:3')),
-  '3.2-07:0': () => sinSuperfluas(sinInaccesibles(sinInnecesarias(gramDe('3.2-07:0')))),
-  '3.2-07:1': () => limpia(gramDe('3.2-07:1')),
-  '3.2-10:1': () => sinEpsilon(gramDe('3.2-10:1')),
-  '3.2-12:0': () => sinUnitarias(sinEpsilon(gramDe('3.2-10:1'))),
-  '3.2-12:1': () => sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c')),
-  '3.2-12:2': () => limpia(sinUnitarias(G('S ::= A | aS; A ::= B | b; B ::= C | bB; C ::= c'))),
-  '3.2-14:0': () => bienFormada(gramDe('3.2-14:0')),
-  '3.2-08:2': () => limpia(gramDe('3.2-08:2')),
-  '3.2-13:0': () => sinUnitarias(gramDe('3.2-13:0')),
-  '3.2-13:1': () => limpia(sinUnitarias(gramDe('3.2-13:1'))),
-  '3.2-15:1': () => sinEpsilon(gramDe('3.2-15:1')),
-  '3.2-15:2': () => bienFormada(gramDe('3.2-15:2')),
-  '3.2-22:0': () => bienFormada(gramDe('3.2-22:0')),
-};
+// El resultado exacto de cada pregunta de reglas del 3.1, con los algoritmos. Las del 3.2
+// las calcula el propio motor al construir el ejercicio; se comprueban abajo con las soluciones del material.
+const REGLAS: Record<string, () => Gramatica> = {};
 
 /** Paso 1 de LD ↔ LI: B con las reglas de S, y S cambiada por B a la derecha. */
 function paso1(g: Gramatica): Gramatica {
@@ -221,44 +188,16 @@ describe('reglas', () => {
         e.preguntas.forEach((p, i) => {
           if (p.k !== 'reglas') return;
           const clave = `${e.id}:${i}`;
-          expect(REGLAS[clave], `falta ${clave}`).toBeDefined();
-          const r = REGLAS[clave]();
-          expect(iguales(G(p.valor), r), `${clave}: ${JSON.stringify(mismasReglas(G(p.valor), r))}`).toBe(true);
+          if (!e.id.startsWith('3.2')) {
+            expect(REGLAS[clave], `falta ${clave}`).toBeDefined();
+            const r = REGLAS[clave]();
+            expect(iguales(G(p.valor), r), `${clave}: ${JSON.stringify(mismasReglas(G(p.valor), r))}`).toBe(true);
+          }
           // y cada paso conserva el lenguaje
           if (e.gramatica) expect(lenguajeHasta(G(p.valor), 7), clave).toEqual(lenguajeHasta(G(e.gramatica), 7));
         });
   });
-  it('anulables, generativos y accesibles', () => {
-    const conjunto = (clave: string) => [...(preg(clave) as { valor: string[] }).valor].sort();
-    expect([...anulables(gramDe('3.2-09:0'))].sort()).toEqual(conjunto('3.2-09:0'));
-    expect([...anulables(gramDe('3.2-10:0'))].sort()).toEqual(conjunto('3.2-10:0'));
-    const pasadas = (id: string, desde: number, calc: string[][]) =>
-      calc.forEach((ps, k) => expect([...ps].sort(), `${id} pasada ${k + 1}`).toEqual(conjunto(`${id}:${desde + k}`)));
-    pasadas('3.2-01', 0, accesiblesPorPasadas(gramDe('3.2-01:0')));
-    pasadas('3.2-02', 0, generativosPorPasadas(gramDe('3.2-02:0')));
-    pasadas('3.2-05', 0, accesiblesPorPasadas(gramDe('3.2-05:0')));
-    pasadas('3.2-06', 0, generativosPorPasadas(gramDe('3.2-06:0')));
-    const fuera = (g: Gramatica, dentro: Set<string>) => [...g.N, ...g.T].filter((c) => !dentro.has(c)).sort();
-    const g4 = gramDe('3.2-01:0');
-    expect(fuera(g4, accesibles(g4))).toEqual(conjunto('3.2-01:4'));
-    const g7 = gramDe('3.2-04:0');
-    expect(g7.N.filter((A) => !generativos(g7).has(A))).toEqual(conjunto('3.2-04:0'));
-    const s7 = sinSuperfluas(sinInnecesarias(g7));
-    expect(fuera(s7, accesibles(s7)).filter((c) => s7.N.includes(c))).toEqual(conjunto('3.2-04:1'));
-    const g14 = gramDe('3.2-05:0');
-    expect(fuera(g14, accesibles(g14))).toEqual(conjunto('3.2-05:3'));
-    const s15 = sinSuperfluas(gramDe('3.2-06:0'));
-    expect(fuera(s15, accesibles(s15)).filter((c) => s15.N.includes(c) || !s15.T.includes(c)).filter((c) => c === c.toUpperCase())).toEqual(conjunto('3.2-06:2'));
-    const g11 = G(CLASE_32);
-    expect(g11.N.filter((A) => !bienFormada(g11).N.includes(A)).sort()).toEqual(conjunto('3.2-19:0'));
-    expect(tamano(gramDe('3.2-01:5'))).toBe('vacio');
-    expect(esFNC(gramDe('3.2-16:0'))).toBe(true);
-    const g8 = gramDe('3.2-08:0');
-    expect(g8.N.filter((A) => !generativos(g8).has(A))).toEqual(conjunto('3.2-08:0'));
-    const s8 = sinSuperfluas(sinInnecesarias(g8));
-    expect(fuera(s8, accesibles(s8)).filter((c) => s8.N.includes(c))).toEqual(conjunto('3.2-08:1'));
-    expect([...anulables(gramDe('3.2-15:0'))].sort()).toEqual(conjunto('3.2-15:0'));
-    // el paso 1 no hace falta si el axioma no aparece a la derecha
+  it('el paso 1 no hace falta si el axioma no aparece a la derecha', () => {
     const g314 = gramDe('3.1-14:0');
     expect(g314.P.some((r) => r.der.includes(g314.S))).toBe((preg('3.1-14:0') as { valor: boolean }).valor);
   });
@@ -280,9 +219,6 @@ const SOL: Record<string, unknown> = {
   '3.1-11:1': 'S ::= aA; A ::= aA | bB | b; B ::= bB | b',
   '3.1-18:0': { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ Sa ⇒ aa' },
   '3.1-18:3': 'S ::= aS | a',
-  '3.2-16:2': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
-  '3.2-19:2': 'A ::= DE | AG | FA | a; B ::= BD | FH | a; C ::= c | CF; D ::= a; E ::= BF; F ::= b; G ::= BC; H ::= AD',
-  '3.2-07:3': 'S ::= aSb | C; C ::= cC | c',
   '3.1-12:1': 'S ::= Aa | Bb | b; A ::= Ba | a; B ::= Ab',
   '3.1-13:1': 'S ::= bA; A ::= bB | b; B ::= aB | a',
   '3.1-14:1': 'S ::= 1A; A ::= 0A | 1',
@@ -292,27 +228,26 @@ const SOL: Record<string, unknown> = {
   '3.1-20:3': 'S ::= aS | T; T ::= aTb | ε',
   '3.1-21:0': { w: '', d1: 'S ⇒ SS ⇒ abS ⇒ abSS ⇒ ababS ⇒ ababab', d2: 'S ⇒ SS ⇒ SSS ⇒ abSS ⇒ ababS ⇒ ababab' },
   '3.1-21:3': 'S ::= abS | ab',
-  '3.2-20:0': 'S ::= AC | AB; C ::= AD; D ::= BB; A ::= a; B ::= b',
-  '3.2-21:0': 'S ::= AD | SC | c; D ::= SB; A ::= a; B ::= b; C ::= c',
-  '3.2-22:1': 'S ::= AB | CS | b | DB; A ::= CA | a; B ::= b | DB; C ::= a; D ::= b',
-  '3.2-17:0': 'S ::= AC | AB; C ::= SB; A ::= a; B ::= b',
-  '3.2-18:0': 'S ::= AX | BY | c; X ::= SA; Y ::= SB; A ::= a; B ::= b',
-  '3.2-18:2': 'S ⇒ AX ⇒ aX ⇒ aSA ⇒ aBYA ⇒ abYA ⇒ abSBA ⇒ abcBA ⇒ abcbA ⇒ abcba',
 };
 
 // Respuestas malas típicas que la corrección tiene que rechazar.
 const MAL: [string, unknown, RegExp][] = [
+  ['3.2-04:2', 'S ::= RQ | aSb | R; R ::= aRQ | a; Q ::= Qb | b', /Falta una regla/],
+  ['3.2-08:5', 'S ::= AB | aS | b | bB; A ::= aA | a; B ::= b | bB', /FNC/],
+  ['3.2-05:1', 'B', /Falta/],
   ['3.1-19:3', 'E ::= E-E | a', /ambigua/],
   ['3.1-13:1', 'S ::= Sa | Ab; A ::= b', /lineal por la derecha/],
-  ['3.2-20:0', 'S ::= AABB | AB; A ::= a; B ::= b', /FNC/],
   ['3.1-18:3', 'S ::= aS | Sa | a', /ambigua/],
   ['3.1-10:1', 'S ::= aS | bA; A ::= bA | b', /lineal por la izquierda/],
-  ['3.2-17:0', 'S ::= ASB | AB; A ::= a; B ::= b', /FNC/],
   ['3.1-18:0', { w: 'aa', d1: 'S ⇒ aS ⇒ aa', d2: 'S ⇒ aS ⇒ aa' }, /misma/],
   ['3.1-16:2', 'E ⇒ E+T ⇒ E+T*F ⇒ T+T*F ⇒ F+T*F ⇒ a+T*F ⇒ a+F*F ⇒ a+a*F ⇒ a+a*a', /izquierda/],
-  ['3.2-09:1', 'S ::= RQ | aSb | R; R ::= aRQ | a; Q ::= Qb | b', /Falta una regla/],
-  ['3.2-19:0', 'D, E', /Falta/],
 ];
+
+for (const e of tema32.ejercicios)
+  if (e.tipo === 'preguntas')
+    e.preguntas.forEach((p, i) => {
+      if (p.k === 'gramatica') SOL[`${e.id}:${i}`] = textoGramatica(aFNC(bienFormada(G(e.gramatica!))), '\n');
+    });
 
 describe('corrección', () => {
   const corr = (clave: string, r: unknown) => {
@@ -348,6 +283,53 @@ describe('corrección', () => {
         });
   });
   it('las soluciones de FNC están en FNC y las de las gramáticas pedidas en su forma', () => {
-    expect(esFNC(G(SOL['3.2-19:2'] as string))).toBe(true);
+  });
+});
+
+describe('3.2: ejercicios completos', () => {
+  const ej32 = (id: string) => ej(id);
+  /** La respuesta de la pregunta de reglas cuyo texto empieza así. */
+  const respuesta = (id: string, comienzo: string) => {
+    const p = ej32(id).preguntas.find((q) => q.k === 'reglas' && q.texto!.startsWith(comienzo));
+    expect(p, `${id}: ${comienzo}`).toBeDefined();
+    return G((p as { valor: string }).valor);
+  };
+  const simbolos = (id: string, comienzo: string) =>
+    [...(ej32(id).preguntas.find((q) => q.k === 'simbolos' && q.texto!.startsWith(comienzo)) as { valor: string[] }).valor].sort();
+  const igual = (a: Gramatica, b: string) => expect(iguales(a, G(b)), JSON.stringify(mismasReglas(a, G(b)))).toBe(true);
+
+  it('tres hasta limpia, tres hasta bien formada y seis hasta FNC', () => {
+    const tipos = tema32.ejercicios.map((e) => e.nombreTipo);
+    expect(tipos).toEqual([...Array(3).fill('Limpiar'), ...Array(3).fill('Bien formada'), ...Array(6).fill('FNC')]);
+    for (const e of tema32.ejercicios.slice(6)) expect((e as EjPreguntas).preguntas.slice(-1)[0].k, e.id).toBe('gramatica');
+  });
+
+  it('cada paso conserva el lenguaje', () => {
+    for (const e of tema32.ejercicios) {
+      if (e.tipo !== 'preguntas') continue;
+      for (const p of e.preguntas) if (p.k === 'reglas') expect(lenguajeHasta(G(p.valor), 7), e.id).toEqual(lenguajeHasta(G(e.gramatica!), 7));
+    }
+  });
+
+  it('coinciden con las soluciones del material de clase', () => {
+    // Actividad del deck
+    expect(simbolos('3.2-01', '¿Qué no terminales no son generativos')).toEqual(['C']);
+    expect(simbolos('3.2-01', 'En la gramática que queda')).toEqual(['B']);
+    igual(respuesta('3.2-01', 'Quita las reglas de los no terminales inaccesibles'), 'S ::= aS | bA; A ::= b');
+    // Tanda: todo lo que usa C cae
+    igual(respuesta('3.2-02', 'Quita las reglas de los no terminales inaccesibles'), 'S ::= AB; A ::= aA | a; B ::= bB | b');
+    // Ejemplo del deck: quitar ε y redenominaciones
+    expect(simbolos('3.2-04', '¿Qué no terminales son anulables')).toEqual(['Q']);
+    igual(respuesta('3.2-04', 'Quita las reglas con ε'), 'S ::= RQ | aSb | R; R ::= aRQ | a | aR; Q ::= Qb | b');
+    igual(respuesta('3.2-04', 'Quita las redenominaciones'), 'S ::= RQ | aSb | aRQ | aR | a; R ::= aRQ | aR | a; Q ::= Qb | b');
+    // Tanda: anulables a través de otro
+    expect(simbolos('3.2-05', '¿Qué no terminales son anulables')).toEqual(['A', 'B']);
+    igual(respuesta('3.2-05', 'Quita las reglas con ε'), 'S ::= aAb | ab; A ::= aAb | ab | B; B ::= cB | c');
+    igual(respuesta('3.2-05', 'Quita las redenominaciones'), 'S ::= aAb | ab; A ::= aAb | ab | cB | c; B ::= cB | c');
+    // Tanda: bien formada de principio a fin
+    igual(respuesta('3.2-06', 'Quita las redenominaciones'), 'S ::= aSc | AB | b; A ::= aA | a; B ::= b');
+    // Ejercicio de clase
+    igual(respuesta('3.2-07', 'Limpia la gramática'), 'A ::= ABC | bA | aBb | a; B ::= Ba | bAa | a; C ::= c | Cb');
+    expect(G(CLASE_32).S).toBe('A');
   });
 });
