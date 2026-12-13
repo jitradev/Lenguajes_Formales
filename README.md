@@ -57,10 +57,10 @@ Las gramáticas se escriben con una regla por línea (o separadas por `;` o coma
 
 ### Bloque 4 · Autómatas de pila y máquinas de Turing
 
-Dos temas, con las actividades y los ejercicios del deck y los diez ejercicios de cada hoja:
+Dos temas, con las actividades y los ejercicios del deck y los diez ejercicios de cada hoja, centrados en **saber usar** las máquinas: trazarlas, escribir computaciones, ver cómo queda la cinta, dónde se paran y qué lenguaje aceptan. Los ejercicios que en la hoja piden diseñar una máquina dan aquí la de la solución y preguntan sobre ella; solo quedan tres de diseño por tema.
 
-- **4.1 · Autómatas de pila** (15): trazar y leer AP, escribir computaciones, diseñarlos (también modificando uno dado) y construirlos desde una gramática con las cuatro reglas de clase.
-- **4.2 · Máquinas de Turing** (13): trazar, la definición formal, transductores, reconocedores y la diferencia entre reconocer y aceptar.
+- **4.1 · Autómatas de pila** (14): trazar y leer AP, escribir computaciones y ver por qué se rechaza una palabra. De diseño: paréntesis equilibrados, modificar el AP de tantas aes como bes y construir el AP de una gramática con las cuatro reglas de clase.
+- **4.2 · Máquinas de Turing** (13): trazar, la definición formal, cinta final y estado de parada, y la diferencia entre reconocer y aceptar. De diseño: reconocer a*b*, sumar 1 en binario y añadir una transición a la MT de aⁿbⁿ.
 
 Las máquinas se dibujan con el mismo editor; en lugar de elegir símbolos, cada flecha lleva una o varias etiquetas de texto: **lee ; cima ; apila** en los AP y **lee;escribe,mueve** (I, D o P) en las MT. Los convenios son los del pptx y del comprobador `lf_maq.py` del material: la pila empieza con `$` y un AP acepta si lee toda la entrada y acaba en un estado final con la pila en `$`; una MT empieza en el primer símbolo, se para con P o sin transición y acepta si se para en un estado final. El motor está en `src/automata/maquinas.ts` y las máquinas del curso en `src/ejercicios/bloque4/maquinas.ts`.
 

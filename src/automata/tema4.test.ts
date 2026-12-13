@@ -27,22 +27,12 @@ const conTransicion = (x: AutomataCompacto, de: string, et: string, a: string): 
 
 describe('bloque 4: ejercicios de diseño', () => {
   const soluciones: [string, Automata][] = [
-    ['4.1-wwr', c(M.AP_WWR)],
     ['4.1-pal', deG('S ::= aSa | bSb | c')],
     ['4.1-t3', c(M.AP_T3)],
-    ['4.1-t4', c(M.AP_T4)],
     ['4.1-t5', c(M.AP_T5)],
-    ['4.1-t6', c(M.AP_T6)],
-    ['4.1-t7', deG('S ::= aSb | A; A ::= cA | c')],
-    ['4.1-t8', deG('S ::= AB | AC; C ::= SB; A ::= a; B ::= b')],
-    ['4.1-t10', c(M.AP_T10)],
     ['4.2-asbs', c(M.MT_ASBS)],
     ['4.2-t3', c(M.MT_T3)],
-    ['4.2-t4', c(M.MT_T4)],
-    ['4.2-t5', c(M.MT_T5)],
     ['4.2-t7', conTransicion(M.MT_AB, 'q0', 'B;B,P', 'q5')],
-    ['4.2-t8', c(M.MT_T8)],
-    ['4.2-t10', c(M.MT_T10)],
   ];
   it.each(soluciones)('la solución de clase de %s se da por buena', (id, a) => {
     const e = ej<EjMaquina>(id);
@@ -59,15 +49,13 @@ describe('bloque 4: ejercicios de diseño', () => {
     const no = (id: string, a: Automata) => expect(comprobarMaquina(a, ej<EjMaquina>(id)).resuelto).toBe(false);
     no('4.1-t5', c(M.AP_AB)); // sin modificar: tantas aes como bes
     no('4.1-t5', conTransicion(M.AP_T5, 'q0', 'ε ; $ ; $', 'q2')); // deja el ε ; $ ; $ de q₀
-    no('4.1-t4', c(M.AP_01)); // aⁿbⁿ no deja que sobren aes
     no('4.1-t3', conTransicion(M.AP_T3, 'q0', ') ; $ ; $', 'q0')); // ignora los ) sin pareja: acepta )(
-    no('4.1-t7', deG('S ::= aSb | A; A ::= c')); // se olvida de cA
-    no('4.1-t10', c(M.AP_T6));
-    no('4.2-t5', c(M.MT_T6)); // acepta (ab)* pero no se para siempre
+    no('4.1-t3', c(M.AP_AB)); // acepta )(
+    no('4.1-pal', deG('S ::= aSa | bSb')); // se olvida de c
+    no('4.2-asbs', c(M.MT_T5));
     no('4.2-t7', c(M.MT_AB)); // sin la transición nueva
     no('4.2-t7', conTransicion(M.MT_AB, 'q1', 'B;B,P', 'q5')); // acepta aab
     no('4.2-t3', c(M.MT_T1)); // otro transductor
-    no('4.2-t10', c(M.MT_AB));
   });
 
   it('exige los tres estados de la construcción y avisa del error al leer', () => {
@@ -162,13 +150,26 @@ describe('bloque 4: preguntas', () => {
     expect(resp('4.1-act1', 4)).toBe(conflictoAP(ap('4.1-act1')) === null);
     expect(resp('4.1-t1', 3)).toBe(conflictoAP(ap('4.1-t1')) === null);
     expect(resp('4.1-t2', 3)).toBe(conflictoAP(ap('4.1-t2')) === null);
-    expect(resp('4.1-t7b', 2)).toBe(conflictoAP(ap('4.1-t7b')) === null);
+    expect(resp('4.1-t7', 2)).toBe(conflictoAP(ap('4.1-t7')) === null);
     expect(new Set(resp('4.1-t2', 0) as string[])).toEqual(new Set(ap('4.1-t2').G));
     expect(resp('4.1-t2', 1)).toBe(ap('4.1-t2').trans.length);
-    expect(resp('4.1-t7b', 1)).toBe(buscarAP(ap('4.1-t7b'), 'acb').camino.length - 1);
+    expect(resp('4.1-t7', 1)).toBe(buscarAP(ap('4.1-t7'), 'acb').camino.length - 1);
     expect(resp('4.2-act1', 1)).toBe(correrMT(mt('4.2-act1'), '1101').pasos);
     expect(resp('4.2-t1', 1)).toBe(correrMT(mt('4.2-t1'), '0110').pasos);
     expect(resp('4.2-t2', 1)).toBe(filasMT(mt('4.2-t2')).length);
+    expect(resp('4.2-t4', 2)).toBe(correrMT(mt('4.2-t4'), '11+1').pasos);
+    expect(resp('4.2-t8', 1)).toBe(correrMT(mt('4.2-t8'), 'abba').pasos);
+    for (const [id, i, w] of [['4.1-wwr', 2, 'aba'], ['4.1-t4', 2, 'abb'], ['4.1-t4', 3, 'ba'], ['4.1-t6', 2, 'abc'], ['4.1-t6', 3, 'aabbc'], ['4.1-t8', 1, 'aab'], ['4.1-t10', 2, 'abbc']] as const)
+      expect(resp(id, i), `${id} ${w}`).toBe(buscarAP(ap(id), w).acepta);
+    expect(resp('4.1-wwr', 4)).toBe(conflictoAP(ap('4.1-wwr')) === null);
+    // 4.2-t5 (f): con B;B,P de q₁ a qF acepta aba
+    const t5f = leerMT(conTransicion(M.MT_T5, 'q1', 'B;B,P', 'qF'));
+    if (!t5f.ok) throw new Error();
+    expect(correrMT(t5f.valor, 'aba').acepta).toBe(!resp('4.2-t5', 5));
+    // 4.2-t10 (d): si q₀ aceptara al ver la primera Y, aceptaría aabbbccc
+    const t10d = leerMT(desdeCompactoMaquina({ ...M.MT_T10, trans: M.MT_T10.trans.map(([d, e, a]) => (d === 'q0' && e === 'Y;Y,D' ? [d, 'Y;Y,P', 'qF'] : [d, e, a]) as [string, string, string]) }));
+    if (!t10d.ok) throw new Error();
+    expect(correrMT(t10d.valor, 'aabbbccc').acepta).toBe(resp('4.2-t10', 5));
     expect(new Set(resp('4.2-t2', 0) as string[])).toEqual(new Set(mt('4.2-t2').G));
     // (c) del ejercicio 1 de la hoja: con B;B,I en q₀ no se para con 01
     expect(correrMT(mt('4.2-t1'), '01').para).toBe(true);
@@ -177,8 +178,10 @@ describe('bloque 4: preguntas', () => {
     expect(correrMT(sinParada.valor, '01').para).toBe(resp('4.2-t1', 3));
   });
 
-  it('el AP del 7 (b) es el que sale de la construcción', () => {
-    const e = ej<EjPreguntas>('4.1-t7b');
+  it('los AP de los ejercicios 7 y 8 son los que salen de la construcción', () => {
+    const etiquetas8 = (a: Automata) => a.transiciones.flatMap((t) => t.simbolos.map((s) => `${t.de}|${s}|${t.a}`)).sort();
+    expect(etiquetas8(desdeCompactoMaquina(ej<EjPreguntas>('4.1-t8').maquina!.dado))).toEqual(etiquetas8(deG('S ::= AB | AC; C ::= SB; A ::= a; B ::= b')));
+    const e = ej<EjPreguntas>('4.1-t7');
     const dado = desdeCompactoMaquina(e.maquina!.dado);
     const hecho = deG('S ::= aSb | A; A ::= cA | c');
     const etiquetas = (a: Automata) => a.transiciones.flatMap((t) => t.simbolos.map((s) => `${t.de}|${s}|${t.a}`)).sort();

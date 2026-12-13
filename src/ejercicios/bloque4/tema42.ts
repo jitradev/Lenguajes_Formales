@@ -1,10 +1,12 @@
 import { Tema } from '../tipos';
-import { MT_AB, MT_PARIDAD, MT_T1, MT_T2, MT_T6 } from './maquinas';
+import { MT_AB, MT_PARIDAD, MT_T1, MT_T10, MT_T2, MT_T4, MT_T5, MT_T6, MT_T8 } from './maquinas';
 
 // Tema 4.2 · Máquinas de Turing. Las actividades y preguntas del deck y los
-// diez ejercicios de la hoja (tanda42.py). Las respuestas de cinta y de parada
-// las calcula el simulador; las referencias de los ejercicios de diseño están
-// comprobadas en los tests contra las máquinas de las soluciones.
+// diez ejercicios de la hoja (tanda42.py), centrados en saber usar una MT:
+// trazarla, ver cómo queda la cinta y dónde se para. Los que en la hoja piden
+// diseñar una MT dan aquí la de la solución y preguntan sobre ella, salvo tres
+// (a*b*, sumar 1 en binario y añadir una transición a la de aⁿbⁿ). Las
+// respuestas de cinta y de parada las calcula el simulador.
 
 const cuenta = (w: string, c: string) => [...w].filter((x) => x === c).length;
 
@@ -155,29 +157,43 @@ export const tema42: Tema = {
     },
     {
       id: '4.2-t4',
-      tipo: 'maquina',
-      maquina: 'mt',
-      nombreTipo: 'Transductor',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'Sumar en unario',
-      enunciado:
-        'Hoja, ejercicio 4. Los números en unario se escriben con unos: 3 es 111. Diseña una MT que, con una entrada como 11+111 (Σ = {1, +}), deje en la cinta la suma, 11111. Solo se comprueban las entradas bien formadas: unos, un +, unos.',
+      enunciado: `Hoja, ejercicio 4. Los números en unario se escriben con unos: 3 es 111. La MT de la figura recibe una entrada como 11+111 (Σ = {1, +}) y deja la suma en la cinta. ${FORMATO}`,
       alfabeto: ['1', '+'],
-      salida: (w) => (/^1*\+1*$/.test(w) ? '1'.repeat(w.length - 1) : null),
-      pruebas: ['11+111', '11+1', '+'],
-      pistas: ['Con una idea basta, no a fuerza de estados: cambia el + por un 1 y borra el último 1.'],
-      alResolver: 'Con + solo (0 + 0), cambia el + por un 1, lo borra y deja la cinta vacía, que es el 0.',
+      maquina: { tipo: 'mt', dado: MT_T4 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'cinta', palabra: '11+111', texto: '¿Cómo queda la cinta con `11+111`?' },
+        { etiqueta: '(b)', k: 'cinta', palabra: '11+1', texto: 'Traza `11+1`. ¿Cómo queda la cinta?' },
+        { etiqueta: '', k: 'numero', texto: '¿Cuántos pasos da con `11+1`?', valor: 6 },
+        {
+          etiqueta: '(c)',
+          k: 'opcion',
+          texto: '¿Cuál es la idea de la máquina?',
+          opciones: ['Cambia el + por un 1 y borra el último 1', 'Mueve el segundo número a la izquierda, celda a celda', 'Cuenta los unos en binario'],
+          correcta: 0,
+          explicacion: 'Así la cinta queda con un 1 menos que antes: n + 1 + m − 1 = n + m.',
+        },
+        { etiqueta: '(d)', k: 'cinta', palabra: '+', texto: '¿Y con `+` solo, es decir, 0 + 0?', explicacion: 'Cambia el + por un 1, lo borra y deja la cinta vacía, que es el 0.' },
+      ],
     },
     {
       id: '4.2-t5',
-      tipo: 'maquina',
-      maquina: 'mt',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'Un reconocedor de (ab)*',
-      enunciado: 'Hoja, ejercicio 5. Diseña una MT que **reconozca** (ab)* con Σ = {a, b}: abab y la vacía sí; aba y ba no. Tiene que pararse con todas las palabras.',
+      enunciado: `Hoja, ejercicio 5. La MT de la figura tiene Σ = {a, b}: q₀ espera una a y q₁ una b, y con un blanco en q₀ acepta. ${FORMATO}`,
       alfabeto: ['a', 'b'],
-      lenguaje: (w) => /^(ab)*$/.test(w),
-      reconocer: true,
-      pruebas: ['abab', 'aba', 'ba', ''],
-      pistas: ['Dos estados que se alternan: q₀ espera una a y q₁ una b. Con un blanco en q₀, acepta.', 'Si aceptas también en q₁ con un blanco, aceptarás aba.'],
+      maquina: { tipo: 'mt', dado: MT_T5 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'parada', palabra: 'abab', texto: '¿En qué estado se para con `abab`?' },
+        { etiqueta: '(b)', k: 'parada', palabra: 'aba', texto: '¿Y con `aba`?', explicacion: 'En q₁ lee B y no hay transición.' },
+        { etiqueta: '(c)', k: 'parada', palabra: 'ba', texto: '¿Y con `ba`?', explicacion: 'En q₀ lee b y no hay transición.' },
+        { etiqueta: '(d)', k: 'parada', palabra: '', texto: '¿Y con la palabra vacía?' },
+        { etiqueta: '(e)', k: 'sino', texto: '¿**Reconoce** (ab)*, es decir, se para con todas las palabras?', valor: true, explicacion: 'Siempre llega a una P o a un estado y un símbolo sin transición, y acepta justo (ab)*.' },
+        { etiqueta: '(f)', k: 'sino', texto: 'Si se añade B;B,P de q₁ a qF, ¿seguiría reconociendo (ab)*?', valor: false, explicacion: 'Aceptaría también aba y, en general, las palabras a(ba)*.' },
+      ],
     },
     {
       id: '4.2-t6',
@@ -219,19 +235,19 @@ export const tema42: Tema = {
     },
     {
       id: '4.2-t8',
-      tipo: 'maquina',
-      maquina: 'mt',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'Palíndromos',
-      enunciado: 'Hoja, ejercicio 8. Diseña una MT que **reconozca** los palíndromos sobre {a, b}: abba, aba, a y la vacía sí; ab y abb no.',
+      enunciado: `Hoja, ejercicio 8. La MT de la figura reconoce los palíndromos sobre {a, b}. Borra el primer símbolo y lo recuerda con el estado (q₁: era una a; q₂: era una b), va al final, q₃ o q₄ comprueban y borran el último, y q₅ vuelve al principio. ${FORMATO}`,
       alfabeto: ['a', 'b'],
-      lenguaje: (w) => w === [...w].reverse().join(''),
-      reconocer: true,
-      hasta: 8,
-      pruebas: ['abba', 'aba', 'a', '', 'ab', 'abb'],
-      pistas: [
-        'Borra el primer símbolo, recuérdalo con el estado (un estado para «era una a» y otro para «era una b») y ve a comprobar el último.',
-        'Al final, otro par de estados comprueba y borra el último; uno más vuelve al principio.',
-        'No olvides los casos de longitud impar: cuando al borrar el primero no queda nada al otro lado, también se acepta.',
+      maquina: { tipo: 'mt', dado: MT_T8 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'parada', palabra: 'abba', texto: '¿En qué estado se para con `abba`?' },
+        { etiqueta: '', k: 'numero', texto: '¿Cuántos pasos da con `abba`?', valor: 15 },
+        { etiqueta: '', k: 'cinta', palabra: 'abba', texto: '¿Cómo queda la cinta?', explicacion: 'Lo ha borrado todo: cada vuelta borra el primer símbolo y el último.' },
+        { etiqueta: '(b)', k: 'parada', palabra: 'abb', texto: '¿En qué estado se para con `abb`?', explicacion: 'Borra la a, va al final y q₃ esperaba una a: lee b y no hay transición.' },
+        { etiqueta: '', k: 'cinta', palabra: 'abb', texto: '¿Cómo queda la cinta con `abb`?' },
+        { etiqueta: '(c)', k: 'parada', palabra: 'aba', texto: '¿Y con `aba`, de longitud impar?', explicacion: 'Cuando borra la b del centro no queda nada al otro lado: q₄ lee B y acepta.' },
       ],
     },
     {
@@ -251,22 +267,25 @@ export const tema42: Tema = {
     },
     {
       id: '4.2-t10',
-      tipo: 'maquina',
-      maquina: 'mt',
+      tipo: 'preguntas',
       nombreTipo: 'Ampliación',
       titulo: 'aⁿbⁿcⁿ',
-      enunciado: 'Hoja, ejercicio 10 (ampliación). Diseña una MT que **reconozca** { aⁿbⁿcⁿ | n > 0 }, el lenguaje que ningún AP acepta.',
+      enunciado: `Hoja, ejercicio 10 (ampliación). La MT de la figura reconoce { aⁿbⁿcⁿ | n > 0 }, el lenguaje que ningún AP acepta. En cada vuelta marca una a con X, una b con Y y una c con Z; cuando q₀ ve una Y, q₄ comprueba que solo quedan Y y Z. ${FORMATO}`,
       alfabeto: ['a', 'b', 'c'],
-      lenguaje: (w) => {
-        const n = cuenta(w, 'a');
-        return n > 0 && w === 'a'.repeat(n) + 'b'.repeat(n) + 'c'.repeat(n);
-      },
-      reconocer: true,
-      pruebas: ['abc', 'aabbcc', 'aabbbccc', 'abcc'],
-      pistas: [
-        'Como la de aⁿbⁿ, pero marcando una a, una b y una c en cada vuelta (con X, Y y Z).',
-        'q₀ marca una a con X; q₁ busca la b y la marca con Y; q₂ busca la c y la marca con Z; q₃ vuelve a la X.',
-        'Cuando q₀ ve una Y, ya no quedan aes: comprueba que solo quedan Y y Z hasta el blanco.',
+      maquina: { tipo: 'mt', dado: MT_T10 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'cinta', palabra: 'aabbcc', texto: '¿Cómo queda la cinta con `aabbcc`?' },
+        { etiqueta: '', k: 'parada', palabra: 'aabbcc', texto: '¿En qué estado se para?' },
+        { etiqueta: '(b)', k: 'parada', palabra: 'aabbc', texto: '¿En qué estado se para con `aabbc`?', explicacion: 'En la segunda vuelta q₂ busca una c y llega al blanco.' },
+        { etiqueta: '(c)', k: 'parada', palabra: 'abcc', texto: '¿Y con `abcc`?', explicacion: 'q₄ comprueba que solo quedan Y y Z y encuentra una c sin marcar.' },
+        { etiqueta: '', k: 'cinta', palabra: 'abcc', texto: '¿Cómo queda la cinta con `abcc`?' },
+        {
+          etiqueta: '(d)',
+          k: 'sino',
+          texto: 'Si q₄ no estuviera y q₀ aceptara al ver la primera Y, ¿aceptaría `aabbbccc`?',
+          valor: true,
+          explicacion: 'Tras dos vueltas q₀ ve una Y, pero quedan una b y una c sin marcar: por eso q₄ recorre el resto.',
+        },
       ],
     },
   ],

@@ -1,13 +1,13 @@
 import { Tema } from '../tipos';
-import { AP_01, AP_AB, AP_T1, AP_T2 } from './maquinas';
+import { AP_01, AP_AB, AP_FNC, AP_T1, AP_T10, AP_T2, AP_T4, AP_T6, AP_WWR } from './maquinas';
 
 // Tema 4.1 · Autómatas de pila. Las actividades y el ejercicio del deck y los
-// diez ejercicios de la hoja (tanda41.py). Los de diseño se corrigen con todas
-// las palabras hasta una longitud; las referencias están comprobadas en los
-// tests contra las máquinas de las soluciones.
+// diez ejercicios de la hoja (tanda41.py), centrados en saber usar un AP:
+// trazarlo, escribir sus computaciones y leer qué hace. Los que en la hoja piden
+// diseñar un AP dan aquí el de la solución y preguntan sobre él, salvo tres
+// (paréntesis, modificar el AP de tantas aes como bes y gramática → AP).
 
 const cuenta = (w: string, c: string) => [...w].filter((x) => x === c).length;
-const al = (w: string) => [...w].reverse().join('');
 
 const FORMATO = 'Cada flecha lleva **lee ; cima ; apila**, y lo que se apila va **en lugar de** la cima. La pila empieza con $; un AP acepta si alguna computación lee toda la entrada y acaba en un estado final con la pila en $.';
 
@@ -97,20 +97,27 @@ export const tema41: Tema = {
     },
     {
       id: '4.1-wwr',
-      tipo: 'maquina',
-      maquina: 'ap',
-      titulo: 'Un AP para w wᴿ',
-      enunciado: 'Actividad 2 del deck. Diseña un AP para L = { w wᴿ | w ∈ {a, b}* }: las palabras de longitud par que se leen igual al derecho y al revés (abba, aa y la vacía sí; aba y ab no).',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
+      titulo: 'El AP de w wᴿ',
+      enunciado: `Actividad 2 del deck. El AP de la figura acepta L = { w wᴿ | w ∈ {a, b}* }: q₀ apila todo lo que lee, en algún momento **adivina** que ha llegado a la mitad y pasa a q₁ sin leer ni tocar la pila, y q₁ desapila si lo que lee coincide con la cima. ${FORMATO}`,
       alfabeto: ['a', 'b'],
-      lenguaje: (w) => w.length % 2 === 0 && w === al(w),
-      hasta: 8,
-      pruebas: ['abba', 'aa', '', 'aba', 'ab'],
-      pistas: [
-        'q₀ apila todo lo que lee: seis transiciones, una por símbolo leído y cima.',
-        'En cualquier momento puede **adivinar** que ha llegado a la mitad y pasar a q₁ sin leer ni tocar la pila (ε ; a ; a, ε ; b ; b y ε ; $ ; $).',
-        'q₁ desapila si lo que lee coincide con la cima; con $ en la cima, ε ; $ ; $ a un estado final.',
+      maquina: { tipo: 'ap', dado: AP_WWR },
+      pistas: ['Para que la computación acepte, el salto a q₁ tiene que hacerse justo en la mitad de la palabra.'],
+      preguntas: [
+        { etiqueta: '(a)', k: 'computacion', palabra: 'abba', texto: 'Escribe la computación aceptadora de `abba`.' },
+        {
+          etiqueta: '(b)',
+          k: 'opcion',
+          texto: 'Hay más computaciones para `abba`. ¿Qué les pasa a las que saltan a q₁ en otro momento?',
+          opciones: ['Se atascan: lo que leen no coincide con la cima, o se acaba la entrada con la pila sin vaciar', 'También aceptan', 'No terminan nunca'],
+          correcta: 0,
+          explicacion: 'Basta con que una computación acierte para que la palabra se acepte.',
+        },
+        { etiqueta: '(c)', k: 'sino', texto: '¿Acepta `aba`?', valor: false, explicacion: 'Tiene longitud impar: salte donde salte, la mitad no cuadra y ninguna computación acaba con la pila en $.' },
+        { etiqueta: '(d)', k: 'computacion', palabra: '', texto: 'Escribe la computación aceptadora de la palabra vacía.' },
+        { etiqueta: '(e)', k: 'sino', texto: '¿Es determinista?', valor: false, explicacion: 'En q₀ compiten, con cada cima, la transición que lee y apila y la ε que salta a q₁. Este lenguaje no tiene AP determinista: hace falta adivinar la mitad.' },
       ],
-      alResolver: 'Las computaciones que saltan a q₁ en otro momento se atascan; basta con que una acierte. Este lenguaje no tiene AP determinista: hace falta adivinar la mitad.',
     },
     {
       id: '4.1-pal',
@@ -191,15 +198,25 @@ export const tema41: Tema = {
     },
     {
       id: '4.1-t4',
-      tipo: 'maquina',
-      maquina: 'ap',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'Al menos tantas aes como bes',
-      enunciado: 'Hoja, ejercicio 4. Diseña un AP para L = { aⁿbᵐ | n ≥ m ≥ 0 }. Tiene que aceptar aab y aa, y rechazar abb y ba.',
+      enunciado: `Hoja, ejercicio 4. El AP de la figura acepta L = { aⁿbᵐ | n ≥ m ≥ 0 }: como el de aⁿbⁿ, pero las aes que sobran se quitan al final con transiciones ε. ${FORMATO}`,
       alfabeto: ['a', 'b'],
-      lenguaje: (w) => /^a*b*$/.test(w) && cuenta(w, 'a') >= cuenta(w, 'b'),
-      hasta: 8,
-      pruebas: ['aab', 'aa', 'abb', 'ba'],
-      pistas: ['Empieza como aⁿbⁿ: apilar las aes y gastar una por cada b.', 'Al acabar, las aes que sobren se quitan con transiciones ε, sin leer nada.'],
+      maquina: { tipo: 'ap', dado: AP_T4 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'computacion', palabra: 'aab', texto: 'Escribe la computación aceptadora de `aab`.' },
+        { etiqueta: '(b)', k: 'computacion', palabra: 'aa', texto: 'Y la de `aa`, que no tiene ninguna b.' },
+        { etiqueta: '(c)', k: 'sino', texto: '¿Acepta `abb`?', valor: false, explicacion: 'La segunda b llega con $ en la cima: no hay transición.' },
+        { etiqueta: '(d)', k: 'sino', texto: '¿Acepta `ba`?', valor: false, explicacion: 'Empieza con b y $ en la cima: no hay transición.' },
+        {
+          etiqueta: '(e)',
+          k: 'opcion',
+          texto: '¿Para qué sirve ε ; a ; ε en q₁?',
+          opciones: ['Para quitar, sin leer nada, las aes que sobran en la pila', 'Para leer las bes', 'Para saltar al estado final'],
+          correcta: 0,
+        },
+      ],
     },
     {
       id: '4.1-t5',
@@ -217,35 +234,36 @@ export const tema41: Tema = {
     },
     {
       id: '4.1-t6',
-      tipo: 'maquina',
-      maquina: 'ap',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'Las bes, tantas como aes y ces juntas',
-      enunciado: 'Hoja, ejercicio 6. Diseña un AP para L = { aⁱbʲcᵏ | j = i + k }. Por ejemplo, abbc, ab, bc y la vacía sí; abc y aabbc no.',
+      enunciado: `Hoja, ejercicio 6. El AP de la figura acepta L = { aⁱbʲcᵏ | j = i + k } con dos símbolos de pila: X cuenta aes y Y cuenta las bes que tendrán que gastar las ces. ${FORMATO}`,
       alfabeto: ['a', 'b', 'c'],
-      lenguaje: (w) => /^a*b*c*$/.test(w) && cuenta(w, 'b') === cuenta(w, 'a') + cuenta(w, 'c'),
-      hasta: 6,
-      pruebas: ['abbc', 'ab', 'bc', '', 'abc', 'aabbc'],
-      pistas: ['Usa dos símbolos de pila distintos.', 'Las primeras i bes gastan las aes (X); las k restantes apilan Y, que gastarán las ces.'],
+      maquina: { tipo: 'ap', dado: AP_T6 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'computacion', palabra: 'abbc', texto: 'Escribe la computación aceptadora de `abbc`.' },
+        { etiqueta: '(b)', k: 'computacion', palabra: 'bc', texto: 'Y la de `bc`, sin aes.' },
+        { etiqueta: '(c)', k: 'sino', texto: '¿Acepta `abc`?', valor: false, explicacion: 'La b gasta la X de la a y la pila queda en $: la c llega con $ en la cima y no hay transición.' },
+        { etiqueta: '(d)', k: 'sino', texto: '¿Acepta `aabbc`?', valor: false, explicacion: 'Las dos bes gastan las dos X y la c llega con $ en la cima.' },
+        {
+          etiqueta: '(e)',
+          k: 'opcion',
+          texto: '¿Por qué hacen falta X e Y, y no un solo símbolo?',
+          opciones: [
+            'Porque las primeras bes gastan las aes y las siguientes tienen que apilar algo que gasten las ces: la pila tiene que distinguir las dos fases',
+            'Porque Γ tiene que tener al menos tres símbolos',
+            'Porque así el AP es determinista',
+          ],
+          correcta: 0,
+        },
+      ],
     },
     {
       id: '4.1-t7',
-      tipo: 'maquina',
-      maquina: 'ap',
-      nombreTipo: 'Gramática → AP',
-      titulo: 'aⁿc⁺bⁿ',
-      enunciado: 'Hoja, ejercicio 7. Construye el AP de la gramática `S ::= aSb | A`, `A ::= cA | c` con las cuatro reglas de clase.',
-      alfabeto: ['a', 'b', 'c'],
-      gramatica: 'S ::= aSb | A; A ::= cA | c',
-      maxEstados: 3,
-      pruebas: ['aaccbb', 'acb', 'ab'],
-      pistas: ['Cada no terminal se expande con ε; cada terminal se empareja leyendo.', 'Las reglas de A también van al bucle de q₁, y al empezar se pone S$.'],
-    },
-    {
-      id: '4.1-t7b',
       tipo: 'preguntas',
       nombreTipo: 'Trazar',
-      titulo: 'Las computaciones del AP de aⁿc⁺bⁿ',
-      enunciado: `Hoja, ejercicio 7 (b) y (c). El AP de la figura es el que sale de \`S ::= aSb | A\`, \`A ::= cA | c\` con la construcción de clase. ${FORMATO}`,
+      titulo: 'aⁿc⁺bⁿ',
+      enunciado: `Hoja, ejercicio 7. El AP de la figura es el que sale de \`S ::= aSb | A\`, \`A ::= cA | c\` con la construcción de clase: ε ; A ; α por cada regla y x ; x ; ε por cada terminal. ${FORMATO}`,
       alfabeto: ['a', 'b', 'c'],
       maquina: { tipo: 'ap', dado: AP_G7 },
       pistas: ['La computación imita una derivación por la izquierda: cuando la cima es un no terminal se expande; cuando es un terminal, se lee.'],
@@ -257,17 +275,28 @@ export const tema41: Tema = {
     },
     {
       id: '4.1-t8',
-      tipo: 'maquina',
-      maquina: 'ap',
-      nombreTipo: 'Gramática → AP',
+      tipo: 'preguntas',
+      nombreTipo: 'Trazar',
       titulo: 'De FNC a AP',
-      enunciado: 'Hoja, ejercicio 8. La FNC de aⁿbⁿ de la hoja del 3.2: `S ::= AB | AC`, `C ::= SB`, `A ::= a`, `B ::= b`. Construye su AP con las cuatro reglas de clase.',
+      enunciado: `Hoja, ejercicio 8. El AP de la figura sale, con la construcción de clase, de la FNC de aⁿbⁿ de la hoja del 3.2: \`S ::= AB | AC\`, \`C ::= SB\`, \`A ::= a\`, \`B ::= b\`. ${FORMATO}`,
       alfabeto: ['a', 'b'],
-      gramatica: 'S ::= AB | AC; C ::= SB; A ::= a; B ::= b',
-      maxEstados: 3,
-      pruebas: ['aabb', 'ab', 'aab'],
-      pistas: ['La FNC no cambia la construcción: las mismas cuatro reglas.'],
-      alResolver: 'Desde una FNC, cada ε ; A ; α apila **dos no terminales o un terminal**, y cada terminal apilado se lee justo en el paso siguiente.',
+      maquina: { tipo: 'ap', dado: AP_FNC },
+      preguntas: [
+        { etiqueta: '(a)', k: 'computacion', palabra: 'aabb', texto: 'Escribe la computación aceptadora de `aabb`.' },
+        { etiqueta: '(b)', k: 'sino', texto: '¿Acepta `aab`?', valor: false },
+        {
+          etiqueta: '(c)',
+          k: 'opcion',
+          texto: '¿Qué tiene de especial la pila de un AP construido desde una FNC?',
+          opciones: [
+            'Cada ε ; A ; α apila dos no terminales o un terminal, y cada terminal apilado se lee justo en el paso siguiente',
+            'Nunca tiene más de dos símbolos',
+            'Solo tiene no terminales',
+          ],
+          correcta: 0,
+          explicacion: 'La FNC no cambia la construcción: solo cambia la forma de lo que se apila.',
+        },
+      ],
     },
     {
       id: '4.1-t9',
@@ -286,21 +315,25 @@ export const tema41: Tema = {
     },
     {
       id: '4.1-t10',
-      tipo: 'maquina',
-      maquina: 'ap',
+      tipo: 'preguntas',
       nombreTipo: 'Ampliación',
       titulo: 'Adivinar qué comprobar',
-      enunciado: 'Hoja, ejercicio 10 (ampliación). Diseña un AP para L = { aⁱbʲcᵏ | i = j o j = k }.',
+      enunciado: `Hoja, ejercicio 10 (ampliación). El AP de la figura acepta L = { aⁱbʲcᵏ | i = j o j = k }. Al empezar elige por ε qué comprobar: la rama p compara aes con bes e ignora las ces; la rama r ignora las aes y compara bes con ces. ${FORMATO}`,
       alfabeto: ['a', 'b', 'c'],
-      lenguaje: (w) => /^a*b*c*$/.test(w) && (cuenta(w, 'a') === cuenta(w, 'b') || cuenta(w, 'b') === cuenta(w, 'c')),
-      hasta: 6,
-      pruebas: ['aabbc', 'abbcc', '', 'abbc', 'ccc'],
-      pistas: [
-        'La pila solo guarda una cuenta: no se pueden comprobar las dos cosas a la vez.',
-        'Al empezar, elige por ε qué comprobar: una rama compara aes con bes e ignora las ces; la otra ignora las aes y compara bes con ces.',
-        'Pasar de las aes a las bes, o de las bes a las ces, también se hace con ε, porque no se sabe si quedan.',
+      maquina: { tipo: 'ap', dado: AP_T10 },
+      preguntas: [
+        { etiqueta: '(a)', k: 'computacion', palabra: 'aabbc', texto: 'Escribe la computación aceptadora de `aabbc`. ¿Por qué rama va?' },
+        { etiqueta: '(b)', k: 'computacion', palabra: 'abbcc', texto: 'Y la de `abbcc`.' },
+        { etiqueta: '(c)', k: 'sino', texto: '¿Acepta `abbc`?', valor: false, explicacion: 'Ni hay tantas aes como bes ni tantas bes como ces: las dos ramas se atascan.' },
+        {
+          etiqueta: '(d)',
+          k: 'opcion',
+          texto: '¿Por qué no se pueden comprobar las dos cosas en la misma rama?',
+          opciones: ['Porque la pila solo guarda una cuenta: si gasta las aes con las bes, ya no sabe cuántas bes había para las ces', 'Porque haría falta un estado más', 'Sí se puede, pero el AP sería más grande'],
+          correcta: 0,
+          explicacion: 'Ninguno de estos lenguajes (ni i ≠ j o j ≠ k, el del deck) tiene AP determinista.',
+        },
       ],
-      alResolver: 'Es el mismo tipo de lenguaje que el ejemplo del deck (i ≠ j o j ≠ k): ninguno de los dos tiene AP determinista.',
     },
   ],
 };

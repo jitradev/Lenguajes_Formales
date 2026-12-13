@@ -39,7 +39,7 @@ export const AP_AB: AutomataCompacto = {
   ],
 };
 
-/** Deck, actividad 2: w wᴿ. Solo para los tests. */
+/** Deck, actividad 2: w wᴿ. */
 export const AP_WWR: AutomataCompacto = {
   S: ['a', 'b'],
   estados: [
@@ -101,7 +101,7 @@ export const AP_T3: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 4: aⁿbᵐ con n ≥ m. Solo para los tests. */
+/** Hoja, ejercicio 4: aⁿbᵐ con n ≥ m. */
 export const AP_T4: AutomataCompacto = {
   S: ['a', 'b'],
   estados: [
@@ -134,7 +134,7 @@ export const AP_T5: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 6: aⁱbʲcᵏ con j = i + k. Solo para los tests. */
+/** Hoja, ejercicio 6: aⁱbʲcᵏ con j = i + k. */
 export const AP_T6: AutomataCompacto = {
   S: ['a', 'b', 'c'],
   estados: [
@@ -159,7 +159,22 @@ export const AP_T6: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 10: aⁱbʲcᵏ con i = j o j = k. Solo para los tests. */
+/** Hoja, ejercicio 8: el AP de la FNC de aⁿbⁿ (S ::= AB | AC, C ::= SB, A ::= a, B ::= b) con la construcción de clase. */
+export const AP_FNC: AutomataCompacto = {
+  S: ['a', 'b'],
+  estados: [
+    ['q0', 150, 300, 'i'],
+    ['q1', 430, 300],
+    ['q2', 710, 300, 'f'],
+  ],
+  trans: [
+    ['q0', 'ε ; $ ; S$', 'q1'],
+    ['q1', 'ε ; S ; AB | ε ; S ; AC | ε ; C ; SB | ε ; A ; a | ε ; B ; b | a ; a ; ε | b ; b ; ε', 'q1'],
+    ['q1', 'ε ; $ ; $', 'q2'],
+  ],
+};
+
+/** Hoja, ejercicio 10: aⁱbʲcᵏ con i = j o j = k. */
 export const AP_T10: AutomataCompacto = {
   S: ['a', 'b', 'c'],
   estados: [
@@ -304,7 +319,7 @@ export const MT_T3: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 4: suma en unario. Solo para los tests. */
+/** Hoja, ejercicio 4: suma en unario. */
 export const MT_T4: AutomataCompacto = {
   S: ['1', '+'],
   estados: [
@@ -319,7 +334,7 @@ export const MT_T4: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 5: reconoce (ab)*. Solo para los tests. */
+/** Hoja, ejercicio 5: reconoce (ab)*. */
 export const MT_T5: AutomataCompacto = {
   S: ['a', 'b'],
   estados: [
@@ -353,7 +368,7 @@ export const MT_T6: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 8: palíndromos sobre {a, b}. Solo para los tests. */
+/** Hoja, ejercicio 8: palíndromos sobre {a, b}. */
 export const MT_T8: AutomataCompacto = {
   S: ['a', 'b'],
   estados: [
@@ -382,7 +397,7 @@ export const MT_T8: AutomataCompacto = {
   ],
 };
 
-/** Hoja, ejercicio 10: aⁿbⁿcⁿ con n > 0. Solo para los tests. */
+/** Hoja, ejercicio 10: aⁿbⁿcⁿ con n > 0. */
 export const MT_T10: AutomataCompacto = {
   S: ['a', 'b', 'c'],
   estados: [
