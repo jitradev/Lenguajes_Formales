@@ -6,6 +6,7 @@ import { marcarResuelto, useResueltos } from '../progreso';
 import { AFNaAFD } from './tipos/AFNaAFD';
 import { Analizar } from './tipos/Analizar';
 import { Disenar } from './tipos/Disenar';
+import { DisenarMaquina } from './tipos/DisenarMaquina';
 import { Equivalencia } from './tipos/Equivalencia';
 import { Minimizar } from './tipos/Minimizar';
 import { Pertenencia } from './tipos/Pertenencia';
@@ -22,6 +23,7 @@ export const NOMBRE_TIPO: Record<Ejercicio['tipo'], string> = {
   'afn-afd': 'AFN → AFD',
   pertenencia: 'Pertenencia',
   preguntas: 'Preguntas',
+  maquina: 'Diseñar',
 };
 
 export const nombreTipo = (e: Ejercicio) => e.nombreTipo ?? NOMBRE_TIPO[e.tipo];
@@ -46,6 +48,8 @@ function Cuerpo({ ej, onResuelto }: { ej: Ejercicio; onResuelto: () => void }) {
       return <Pertenencia ej={ej} onResuelto={onResuelto} />;
     case 'preguntas':
       return <Preguntas ej={ej} onResuelto={onResuelto} />;
+    case 'maquina':
+      return <DisenarMaquina ej={ej} onResuelto={onResuelto} />;
   }
 }
 

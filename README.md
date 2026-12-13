@@ -55,15 +55,37 @@ Las preguntas de derivar y de ambigüedad enseñan una derivación de ejemplo co
 
 Las gramáticas se escriben con una regla por línea (o separadas por `;` o comas), `::=` (o `→`), `|` y `ε`. Los no terminales van en mayúscula y la primera regla es la del axioma. El motor está en `src/automata/gramatica.ts` y sigue los criterios del pptx (por ejemplo, `S ::= ε` solo vale en tipo 3 si `S` no aparece a la derecha).
 
+### Bloque 4 · Autómatas de pila y máquinas de Turing
+
+Dos temas, con las actividades y los ejercicios del deck y los diez ejercicios de cada hoja:
+
+- **4.1 · Autómatas de pila** (15): trazar y leer AP, escribir computaciones, diseñarlos (también modificando uno dado) y construirlos desde una gramática con las cuatro reglas de clase.
+- **4.2 · Máquinas de Turing** (13): trazar, la definición formal, transductores, reconocedores y la diferencia entre reconocer y aceptar.
+
+Las máquinas se dibujan con el mismo editor; en lugar de elegir símbolos, cada flecha lleva una o varias etiquetas de texto: **lee ; cima ; apila** en los AP y **lee;escribe,mueve** (I, D o P) en las MT. Los convenios son los del pptx y del comprobador `lf_maq.py` del material: la pila empieza con `$` y un AP acepta si lee toda la entrada y acaba en un estado final con la pila en `$`; una MT empieza en el primer símbolo, se para con P o sin transición y acepta si se para en un estado final. El motor está en `src/automata/maquinas.ts` y las máquinas del curso en `src/ejercicios/bloque4/maquinas.ts`.
+
+| Tipo | Qué comprueba |
+|---|---|
+| **Diseñar** un AP o una MT (`tipo: 'maquina'`) | Todas las palabras hasta una longitud (como el «comprobado hasta longitud n» de las soluciones): da la que sobra o falta. Las MT reconocedoras tienen que pararse siempre; las transductoras, dejar en la cinta la salida esperada. Se puede partir de una máquina dada (`inicial`) y limitar los estados (los AP construidos desde una gramática, a tres) |
+| **Computación** (`k: 'computacion'`) | Una configuración (estado, por leer, pila) por línea: que empiece bien, que cada paso sea un movimiento y que acabe aceptando |
+| **Cinta** y **parada** (`'cinta'`, `'parada'`) | Cómo queda la cinta y en qué estado se para la MT (o que no se para), calculado con el simulador |
+
+`src/automata/tema4.test.ts` comprueba cada ejercicio de diseño con la máquina de la solución de clase, que se rechazan las soluciones típicas mal y que las respuestas de las preguntas coinciden con las que calcula el motor.
+
 ### Laboratorio
 
-Aquí no se corrige nada. Tiene tres pestañas que comparten el autómata del editor y Σ:
+Aquí no se corrige nada. Las tres primeras pestañas comparten el autómata del editor y Σ:
 
 | Pestaña | Qué hace |
 |---|---|
 | **Autómata** | Lienzo libre, probador de palabras, tabla δ e importar o exportar en el formato de la práctica P1a |
 | **Expresiones regulares** | Palabras que genera una ER, pertenencia, equivalencia con otra ER o con el autómata (con la palabra que los distingue), llevar al editor el AFN-ε de Thompson o el AFD mínimo, y sacar la ER del autómata con ecuaciones y el lema de Arden, paso a paso |
 | **Gramáticas** | Tipo de Chomsky, palabras que genera, si el lenguaje es vacío, finito o infinito, comprobar derivaciones, buscar una palabra ambigua, limpiar, quitar reglas ε y redenominaciones y pasar a FNC paso a paso, y convertir entre gramática regular y autómata |
+
+| **Autómatas de pila** | Editor con etiquetas lee ; cima ; apila, probador que busca una computación aceptadora (o la que más lee antes de atascarse) con la pila paso a paso, definición formal, tabla, si es determinista, palabras que acepta y la construcción desde una gramática |
+| **Máquinas de Turing** | Editor con etiquetas lee;escribe,mueve, probador con la cinta y el cabezal paso a paso y la traza como en las soluciones, definición formal, tabla y palabras que acepta (y con cuáles no se para) |
+
+Las dos últimas tienen su propio dibujo y se pueden cargar con los ejemplos del curso.
 
 Las conversiones están en `src/automata/regular.ts`, y `aFNC` en `gramatica.ts`. `regular.test.ts` comprueba con autómatas y gramáticas aleatorios que ninguna cambia el lenguaje.
 

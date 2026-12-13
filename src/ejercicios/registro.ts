@@ -5,12 +5,15 @@ import { tema21 } from './bloque2/tema21';
 import { tema22 } from './bloque2/tema22';
 import { tema31 } from './bloque3/tema31';
 import { tema32 } from './bloque3/tema32';
+import { tema41 } from './bloque4/tema41';
+import { tema42 } from './bloque4/tema42';
 import { Bloque, Ejercicio, Tema } from './tipos';
 
 export const BLOQUES: Bloque[] = [
   { id: '1', titulo: 'Autómatas finitos', temas: [tema11, tema12, tema13], disponible: true },
   { id: '2', titulo: 'Expresiones regulares', temas: [tema21, tema22], disponible: true },
   { id: '3', titulo: 'Gramáticas', temas: [tema31, tema32], disponible: true },
+  { id: '4', titulo: 'Autómatas de pila y máquinas de Turing', temas: [tema41, tema42], disponible: true },
 ];
 
 export function buscarEjercicio(id: string): { bloque: Bloque; tema: Tema; ejercicio: Ejercicio; indice: number } | null {

@@ -7,13 +7,16 @@ import { Probador, TablaDelta } from '../editor/Herramientas';
 import { useBorrador } from '../progreso';
 import { LabER } from './laboratorio/LabER';
 import { LabGramatica } from './laboratorio/LabGramatica';
+import { LabMaquina } from './laboratorio/LabMaquina';
 
-type Pestana = 'automata' | 'er' | 'gramatica';
+type Pestana = 'automata' | 'er' | 'gramatica' | 'ap' | 'mt';
 
 const PESTANAS: [Pestana, string][] = [
   ['automata', 'Autómata'],
   ['er', 'Expresiones regulares'],
   ['gramatica', 'Gramáticas'],
+  ['ap', 'Autómatas de pila'],
+  ['mt', 'Máquinas de Turing'],
 ];
 
 export function Laboratorio() {
@@ -66,7 +69,7 @@ export function Laboratorio() {
         <a href="#/">Bloques</a>
       </nav>
       <h1>Laboratorio</h1>
-      <p className="entradilla">Dibuja autómatas, prueba expresiones regulares y gramáticas, y pasa de unos a otros. Aquí no se corrige nada.</p>
+      <p className="entradilla">Dibuja autómatas, prueba expresiones regulares y gramáticas, y pasa de unos a otros. También autómatas de pila y máquinas de Turing, paso a paso. Aquí no se corrige nada.</p>
       <div className="pestanas" role="tablist">
         {PESTANAS.map(([id, nombre]) => (
           <button key={id} role="tab" aria-selected={pestana === id} className={pestana === id ? 'activa' : ''} onClick={() => setPestana(id)}>
@@ -77,6 +80,8 @@ export function Laboratorio() {
       {pestana === 'er' && <PestanaSigma sigma={sigma} aplicar={aplicarSigma} />}
       {pestana === 'er' && <LabER automata={a} alfabeto={a.alfabeto} alEditor={alEditor} />}
       {pestana === 'gramatica' && <LabGramatica automata={a} alEditor={alEditor} />}
+      {pestana === 'ap' && <LabMaquina key="ap" tipo="ap" />}
+      {pestana === 'mt' && <LabMaquina key="mt" tipo="mt" />}
       {pestana === 'automata' && (
         <>
           <div className="lab-cabecera">

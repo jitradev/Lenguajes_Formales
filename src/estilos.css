@@ -212,6 +212,7 @@ input:focus, select:focus, button:focus-visible, .editor:focus-visible { outline
 .arista-toque { fill: none; stroke: transparent; stroke-width: 16; cursor: pointer; }
 .transicion.sel .arista { stroke: var(--carmin); stroke-width: 2.6; }
 .etiqueta { font: 600 16px var(--f-mono); fill: var(--grafito); text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 5px; stroke-linejoin: round; cursor: pointer; }
+.etiqueta.maquina { font-size: 14px; font-weight: 500; }
 .transicion.sel .etiqueta { fill: var(--carmin); }
 .transicion.apagada .etiqueta { fill: #b9aaa4; }
 .estado .disco { fill: #fff; stroke: var(--tinta); stroke-width: 2; }
@@ -234,6 +235,11 @@ input:focus, select:focus, button:focus-visible, .editor:focus-visible { outline
 .chip { font: 600 0.9rem var(--f-mono); min-width: 34px; padding: 4px 10px; border-radius: 999px; border: 1px solid #d9c9c1; background: #fff; color: var(--grafito); cursor: pointer; }
 .chip:hover { border-color: var(--carmin); }
 .chip.on { background: var(--carmin); border-color: var(--carmin); color: #fff; }
+.etiqueta-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 10px; cursor: default; }
+.etiqueta-chip button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 4px 0; white-space: pre; }
+.etiqueta-chip .quitar { font-size: 1.05rem; line-height: 1; padding: 2px 6px; border-radius: 999px; }
+.etiqueta-chip .quitar:hover { background: rgba(255, 255, 255, 0.25); }
+.entrada-etiqueta { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ------------------------------------------------ probador */
 .probador { display: flex; flex-direction: column; gap: 10px; }
@@ -359,3 +365,26 @@ textarea.entrada-gram:focus { outline: 2px solid var(--carmin); outline-offset: 
   .resumen-gram { grid-template-columns: 1fr; gap: 2px; }
   .resumen-gram dd { margin-bottom: 8px; }
 }
+
+/* ---------------------------------------------------------------- bloque 4: autómatas de pila y máquinas de Turing */
+.probador-maquina .veredicto { align-self: flex-start; margin: 0; }
+.definicion { margin: 0 0 8px; overflow-wrap: anywhere; }
+.tabla-traza tbody tr { cursor: pointer; }
+.tabla-traza tbody tr.actual td { background: var(--arena); }
+.maquina-paso { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--linea); border-radius: 10px; background: #fffaf6; }
+.maquina-estado { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 18px; }
+.pasos-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pasos-nav .btn-borde { padding: 2px 10px; min-width: 36px; justify-content: center; }
+.pila { display: inline-flex; flex-direction: column; border: 2px solid var(--grafito); border-top: 0; border-radius: 0 0 6px 6px; padding: 2px; gap: 2px; min-width: 40px; }
+.pila .celda, .cinta .celda { font: 600 0.95rem var(--f-mono); display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 28px; border: 1px solid var(--linea); background: #fff; border-radius: 4px; }
+.pila .celda.cima { background: var(--arena); border-color: var(--carmin); }
+.pila .celda.vacia { color: #b9aaa4; }
+.cinta { display: flex; gap: 2px; overflow-x: auto; padding: 14px 2px 4px; }
+.cinta .celda { position: relative; flex: none; }
+.cinta .celda.blanco { color: #b9aaa4; }
+.cinta .celda.cabezal { border: 2px solid var(--carmin); background: var(--arena); }
+.cinta .celda.cabezal::before { content: '▼'; position: absolute; top: -15px; font-size: 0.7rem; color: var(--carmin); }
+.lab-maquina-cabecera { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.lab-maquina-cabecera select { font: inherit; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--linea); background: #fff; }
+.lista-palabras { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.seccion-lab { margin-top: 28px; display: flex; flex-direction: column; gap: 8px; }

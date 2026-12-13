@@ -11,6 +11,9 @@ import { Seccion, SiNo } from '../comun';
 import { EntradaER } from '../EntradaER';
 import { CampoGramatica, corregirGramatica, esPreguntaG, RespAmbigua, vacioDeG, VistaEjemploDerivacion, VistaGramatica } from './PreguntasGramatica';
 import { parsearGramatica } from '../../automata/gramatica';
+import { desdeCompactoMaquina } from '../../automata/maquinas';
+import { TablaMaquina } from '../maquinas/Componentes';
+import { AYUDA_M, CampoMaquina, corregirMaquina, esPreguntaM, MaquinaEj } from './PreguntasMaquina';
 
 type Respuesta = string | number | boolean | null | { eq: boolean | null; w: string } | { si: string; no: string } | RespAmbigua;
 
@@ -53,9 +56,10 @@ export interface Correccion {
 }
 
 /** Corrige una pregunta. Es una función pura para poder probarla. */
-export function corregir(p: Pregunta, alfabeto: string[], r: Respuesta | undefined, gramatica?: string): Correccion {
+export function corregir(p: Pregunta, alfabeto: string[], r: Respuesta | undefined, gramatica?: string, maquina?: MaquinaEj): Correccion {
   const S = p.alfabeto ?? alfabeto;
   if (esPreguntaG(p)) return corregirGramatica(p, S, r, gramatica);
+  if (esPreguntaM(p)) return corregirMaquina(p, maquina, r);
   const mal = (titulo: string, detalle?: React.ReactNode): Correccion => ({ ok: false, lineas: [{ nivel: 'mal', titulo, detalle }] });
   const vacia = (titulo = 'Falta la respuesta.'): Correccion => ({ ok: false, lineas: [{ nivel: 'aviso', titulo }] });
   const bien = (titulo: string, detalle?: React.ReactNode): Correccion => ({
@@ -198,7 +202,7 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
   };
 
   const comprobar = () => {
-    const c = ej.preguntas.map((p, i) => corregir(p, ej.alfabeto, valor(i), ej.gramatica));
+    const c = ej.preguntas.map((p, i) => corregir(p, ej.alfabeto, valor(i), ej.gramatica, ej.maquina));
     setCorr(c);
     if (c.every((x) => x.ok)) onResuelto();
   };
@@ -206,6 +210,7 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
   // Las palabras que se piden derivar en el ejercicio: los ejemplos no pueden usarlas.
   const pedidas = useMemo(() => ej.preguntas.flatMap((p) => ((p.k === 'derivacion' || p.k === 'ambigua') && p.palabra ? [p.palabra] : [])), [ej]);
   const dado = useMemo(() => (ej.dado ? desdeCompacto(ej.dado) : null), [ej]);
+  const maquina = useMemo(() => (ej.maquina ? desdeCompactoMaquina(ej.maquina.dado) : null), [ej]);
 
   return (
     <>
@@ -213,6 +218,13 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
         <Seccion titulo="El autómata dado">
           <FiguraConTabla automata={dado} tabla={<TablaDelta automata={dado} />}>
             <VistaAutomata automata={dado} />
+          </FiguraConTabla>
+        </Seccion>
+      )}
+      {maquina && ej.maquina && (
+        <Seccion titulo={ej.maquina.tipo === 'ap' ? 'El autómata de pila' : 'La máquina de Turing'}>
+          <FiguraConTabla automata={maquina} tabla={<TablaMaquina automata={maquina} tipo={ej.maquina.tipo} />}>
+            <VistaAutomata automata={maquina} alto={380} />
           </FiguraConTabla>
         </Seccion>
       )}
@@ -238,7 +250,9 @@ export function Preguntas({ ej, onResuelto }: { ej: EjPreguntas; onResuelto: () 
                 {p.alfabeto && <span className="sigma-preg">Σ = {'{'}{p.alfabeto.join(', ')}{'}'}</span>}
               </div>
               {(p.k === 'derivacion' || p.k === 'ambigua') && gramaticaDe(p, ej.gramatica) && <VistaEjemploDerivacion p={p} gramatica={gramaticaDe(p, ej.gramatica)!} pedidas={pedidas} />}
-              {esPreguntaG(p) ? (
+              {esPreguntaM(p) ? (
+                <CampoMaquina p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} />
+              ) : esPreguntaG(p) ? (
                 <CampoGramatica p={p} valor={valor(i)} onChange={(v) => cambiar(i, v as Respuesta)} alfabeto={p.alfabeto ?? ej.alfabeto} axioma={axiomaDe(p, ej.gramatica)} />
               ) : (
                 <Campo p={p} valor={valor(i)} onChange={(v) => cambiar(i, v)} alfabeto={p.alfabeto ?? ej.alfabeto} />
@@ -282,6 +296,7 @@ const GRAMATICA = 'Una línea por no terminal, como S ::= aS | b, con las altern
 
 /** Cómo se escribe la respuesta de cada clase de pregunta. */
 function ayuda(p: Pregunta): string | null {
+  if (esPreguntaM(p)) return AYUDA_M[p.k];
   switch (p.k) {
     case 'er':
       return 'Una expresión regular: | o + para la unión, * para el cierre y paréntesis para agrupar. ε y ∅ tienen botón. Debajo verás las primeras palabras que genera.';

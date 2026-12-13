@@ -9,7 +9,14 @@ export interface Geometria {
   d: string;
   lx: number;
   ly: number;
+  /** Dirección (unitaria) en la que se separa la etiqueta de la flecha. */
+  nx: number;
+  ny: number;
 }
+
+/** Etiquetas de AP o MT: texto con «;», una por línea. */
+export const esMaquina = (a: Automata) => a.transiciones.some((t) => t.simbolos.some((s) => s.includes(';')));
+const LINEA = 17;
 
 function ordenar(simbolos: string[], alfabeto: string[]) {
   return [...simbolos].sort((a, b) => {
@@ -64,7 +71,7 @@ export function geometria(a: Automata, t: Transicion): Geometria | null {
     const [c2x, c2y] = rot(38, -R - 52);
     const [x2, y2] = rot(11, -R + 1);
     const [lx, ly] = rot(0, -R - 50);
-    return { d: `M${x1},${y1} C${c1x},${c1y} ${c2x},${c2y} ${x2},${y2}`, lx, ly: ly + 5 };
+    return { d: `M${x1},${y1} C${c1x},${c1y} ${c2x},${c2y} ${x2},${y2}`, lx, ly: ly + 5, nx: Math.cos(ang), ny: Math.sin(ang) };
   }
   const dx = q.x - p.x;
   const dy = q.y - p.y;
@@ -88,7 +95,7 @@ export function geometria(a: Automata, t: Transicion): Geometria | null {
     const ey = q.y - uy * (R + 2);
     const mx = (p.x + q.x) / 2;
     const my = (p.y + q.y) / 2;
-    return { d: `M${sx},${sy} L${ex},${ey}`, lx: mx + nx * 13, ly: my + ny * 13 + 5 };
+    return { d: `M${sx},${sy} L${ex},${ey}`, lx: mx + nx * 13, ly: my + ny * 13 + 5, nx, ny };
   }
   const off = tapa ? Math.min(90, Math.max(50, len / 5)) : Math.min(34, len / 3);
   const mx = (p.x + q.x) / 2;
@@ -103,11 +110,12 @@ export function geometria(a: Automata, t: Transicion): Geometria | null {
   };
   const [sx, sy] = hacia(p.x, p.y, R);
   const [ex, ey] = hacia(q.x, q.y, R + 2);
-  return { d: `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, lx: mx + nx * (off + 13), ly: my + ny * (off + 13) + 5 };
+  return { d: `M${sx},${sy} Q${cx},${cy} ${ex},${ey}`, lx: mx + nx * (off + 13), ly: my + ny * (off + 13) + 5, nx, ny };
 }
 
 export function cajaDe(a: Automata, margen = 95): [number, number, number, number] {
   if (a.estados.length === 0) return [0, 0, 400, 200];
+  if (esMaquina(a)) return cajaMaquina(a);
   const xs = a.estados.map((e) => e.x);
   const ys = a.estados.map((e) => e.y);
   const x0 = Math.min(...xs) - margen - 30;
@@ -115,6 +123,43 @@ export function cajaDe(a: Automata, margen = 95): [number, number, number, numbe
   const x1 = Math.max(...xs) + margen;
   const y1 = Math.max(...ys) + margen;
   return [x0, y0, x1 - x0, y1 - y0];
+}
+
+const ANCHO_CAR = 8.6;
+
+/** Dónde va cada línea de una etiqueta de varias líneas (lo comparten el dibujo y la caja). */
+function colocarLineas(g: Geometria, n: number) {
+  const lado = Math.abs(g.nx) > 0.75 && Math.abs(g.ny) < 0.6;
+  const y0 = lado ? g.ly - ((n - 1) * LINEA) / 2 : g.ny < 0 ? g.ly - (n - 1) * LINEA : g.ly;
+  const anchor: 'start' | 'end' | 'middle' = lado ? (g.nx > 0 ? 'start' : 'end') : 'middle';
+  const x = lado ? g.lx + (g.nx > 0 ? -6 : 6) : g.lx;
+  return { x, y0, anchor };
+}
+
+/** La caja de un AP o una MT, con las etiquetas de varias líneas dentro. */
+function cajaMaquina(a: Automata): [number, number, number, number] {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  const meter = (xa: number, ya: number, xb: number, yb: number) => {
+    x0 = Math.min(x0, xa);
+    y0 = Math.min(y0, ya);
+    x1 = Math.max(x1, xb);
+    y1 = Math.max(y1, yb);
+  };
+  for (const e of a.estados) meter(e.x - R - (e.inicial ? 45 : 8), e.y - R - 8, e.x + R + 8, e.y + R + 8);
+  for (const t of a.transiciones) {
+    const g = geometria(a, t);
+    if (!g) continue;
+    const n = Math.max(1, t.simbolos.length);
+    const w = Math.max(1, ...t.simbolos.map((s) => s.length)) * ANCHO_CAR;
+    const { x, y0: ya, anchor } = colocarLineas(g, n);
+    const xa = anchor === 'start' ? x : anchor === 'end' ? x - w : x - w / 2;
+    meter(xa - 4, ya - 15, xa + w + 4, ya + (n - 1) * LINEA + 6);
+    if (t.de === t.a) meter(g.lx - 40, g.ly - 20, g.lx + 40, g.ly + 10);
+  }
+  return [x0 - 10, y0 - 10, x1 - x0 + 20, y1 - y0 + 20];
 }
 
 export interface PropsDibujo {
@@ -150,6 +195,7 @@ export function CapaAutomata({
   children,
   idMarcador = 'flecha',
 }: PropsDibujo) {
+  const maquina = esMaquina(a);
   return (
     <g className="automata">
       <defs>
@@ -183,14 +229,18 @@ export function CapaAutomata({
               className="arista-toque"
               onPointerDown={onTransicionClick ? (ev) => onTransicionClick(ev, t.id) : undefined}
             />
-            <text
-              x={g.lx}
-              y={g.ly}
-              className="etiqueta"
-              onPointerDown={onTransicionClick ? (ev) => onTransicionClick(ev, t.id) : undefined}
-            >
-              {ordenar(t.simbolos, a.alfabeto).join(', ') || '?'}
-            </text>
+            {maquina ? (
+              <EtiquetaVarias g={g} lineas={t.simbolos} onPointerDown={onTransicionClick ? (ev) => onTransicionClick(ev, t.id) : undefined} />
+            ) : (
+              <text
+                x={g.lx}
+                y={g.ly}
+                className="etiqueta"
+                onPointerDown={onTransicionClick ? (ev) => onTransicionClick(ev, t.id) : undefined}
+              >
+                {ordenar(t.simbolos, a.alfabeto).join(', ') || '?'}
+              </text>
+            )}
           </g>
         );
       })}
@@ -220,6 +270,25 @@ export function CapaAutomata({
         );
       })}
     </g>
+  );
+}
+
+/** Etiquetas de AP o MT, una por línea, apiladas hacia fuera de la flecha. */
+function EtiquetaVarias({ g, lineas, onPointerDown }: { g: Geometria; lineas: string[]; onPointerDown?: (ev: React.PointerEvent) => void }) {
+  // De lado, centradas en vertical; arriba o abajo, creciendo hacia fuera.
+  const { x, y0, anchor } = colocarLineas(g, Math.max(1, lineas.length));
+  return (
+    <text x={x} y={y0} className="etiqueta maquina" style={{ textAnchor: anchor }} onPointerDown={onPointerDown}>
+      {lineas.length ? (
+        lineas.map((l, i) => (
+          <tspan key={i} x={x} dy={i ? LINEA : 0}>
+            {l}
+          </tspan>
+        ))
+      ) : (
+        '?'
+      )}
+    </text>
   );
 }
 

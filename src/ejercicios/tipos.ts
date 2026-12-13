@@ -129,6 +129,10 @@ export type Pregunta = PreguntaBase &
     | { k: 'derivacion'; gramatica?: string; palabra?: string; longitud?: number; izquierda?: boolean } // derivar una sentencia
     | { k: 'ambigua'; gramatica?: string; palabra?: string } // dos derivaciones por la izquierda distintas de la misma palabra
     | { k: 'simbolos'; valor: string[] } // un conjunto de símbolos (no terminales marcados en una pasada…)
+    // bloque 4: autómatas de pila y máquinas de Turing (sobre la máquina del ejercicio)
+    | { k: 'computacion'; palabra: string } // la computación aceptadora de un AP, configuración a configuración
+    | { k: 'cinta'; palabra: string } // cómo queda la cinta de una MT cuando se para
+    | { k: 'parada'; palabra: string } // en qué estado se para una MT, o que no se para
   );
 
 /** Varias preguntas sobre expresiones y lenguajes que se corrigen a la vez. */
@@ -140,9 +144,32 @@ export interface EjPreguntas extends Base {
   dado?: AutomataCompacto;
   /** Gramática que se enseña antes de las preguntas (bloque 3). Es la de las derivaciones si la pregunta no trae otra. */
   gramatica?: string;
+  /** AP o MT que se enseña antes de las preguntas (bloque 4). Las etiquetas de cada flecha van separadas por «|». */
+  maquina?: { tipo: 'ap' | 'mt'; dado: AutomataCompacto };
 }
 
-export type Ejercicio = EjDisenar | EjAnalizar | EjEquivalencia | EjMinimizar | EjTrazar | EjCierres | EjAFNaAFD | EjPertenencia | EjPreguntas;
+/** Diseñar un autómata de pila o una máquina de Turing (bloque 4). Se corrige con todas las palabras hasta una longitud. */
+export interface EjMaquina extends Base {
+  tipo: 'maquina';
+  maquina: 'ap' | 'mt';
+  alfabeto: string[];
+  /** Las palabras que tiene que aceptar. */
+  lenguaje?: (w: string) => boolean;
+  /** AP: las palabras que genera esta gramática. */
+  gramatica?: string;
+  /** MT transductora: lo que tiene que dejar en la cinta, o null si la entrada no está bien formada (no se mira). */
+  salida?: (w: string) => string | null;
+  /** MT reconocedora: además de aceptar el lenguaje, tiene que pararse siempre. */
+  reconocer?: boolean;
+  /** Longitud máxima de las palabras con las que se comprueba. */
+  hasta?: number;
+  /** Máquina de partida, si el ejercicio pide modificar una. */
+  inicial?: AutomataCompacto;
+  maxEstados?: number;
+  pruebas?: string[];
+}
+
+export type Ejercicio = EjDisenar | EjAnalizar | EjEquivalencia | EjMinimizar | EjTrazar | EjCierres | EjAFNaAFD | EjPertenencia | EjPreguntas | EjMaquina;
 
 export interface Tema {
   id: string; // '1.1'

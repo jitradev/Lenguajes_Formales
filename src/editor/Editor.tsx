@@ -1,6 +1,7 @@
 // Editor gráfico de autómatas: estados, transiciones, inicial y finales.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { normalizarEtiqueta } from '../automata/maquinas';
 import { nuevoId } from '../automata/nucleo';
 import { Automata, EPS } from '../automata/tipos';
 import { CapaAutomata, R } from './Dibujo';
@@ -14,7 +15,7 @@ type Seleccion = { tipo: 'estado'; id: string } | { tipo: 'transicion'; id: stri
 const AYUDA: Record<Herramienta, string> = {
   mover: 'Arrastra los estados para colocarlos. Pulsa un estado o una flecha para editarlo. Doble clic en el lienzo crea un estado; doble clic en un estado lo hace final.',
   estado: 'Pulsa en el lienzo para añadir un estado. El primero que crees será el inicial.',
-  transicion: 'Arrastra desde un estado hasta otro (o pulsa uno y luego el otro). Para un bucle, pulsa dos veces el mismo estado. Después elige los símbolos.',
+  transicion: 'Arrastra desde un estado hasta otro (o pulsa uno y luego el otro). Para un bucle, pulsa dos veces el mismo estado. Después elige los símbolos o escribe las etiquetas.',
   borrar: 'Pulsa un estado o una flecha para borrarlo.',
 };
 
@@ -23,9 +24,19 @@ export interface PropsEditor {
   onChange: (a: Automata) => void;
   permiteEpsilon?: boolean;
   activos?: Set<string>;
+  /** Etiquetas de texto en lugar de símbolos: «lee ; cima ; apila» (AP) o «lee;escribe,mueve» (MT). */
+  etiquetas?: 'ap' | 'mt';
 }
 
-export function Editor({ valor, onChange, permiteEpsilon, activos }: PropsEditor) {
+const EJEMPLO_ETIQUETA = { ap: 'a ; $ ; X$', mt: 'a;X,D' };
+const AYUDA_ETIQUETA = {
+  ap: 'Escribe lee ; cima ; apila y pulsa Intro. ε para no leer o para desapilar.',
+  mt: 'Escribe lee;escribe,mueve (I, D o P) y pulsa Intro. B es el blanco.',
+};
+
+export function Editor({ valor, onChange, permiteEpsilon, activos, etiquetas }: PropsEditor) {
+  const [nuevaEtiqueta, setNuevaEtiqueta] = useState('');
+  const [errorEtiqueta, setErrorEtiqueta] = useState('');
   const [herr, setHerr] = useState<Herramienta>(valor.estados.length === 0 ? 'estado' : 'mover');
   const [sel, setSel] = useState<Seleccion>(null);
   const [origen, setOrigen] = useState<string | null>(null);
@@ -231,6 +242,29 @@ export function Editor({ valor, onChange, permiteEpsilon, activos }: PropsEditor
     });
   };
 
+  const anadirEtiqueta = (tid: string) => {
+    if (!etiquetas || !nuevaEtiqueta.trim()) return;
+    const r = normalizarEtiqueta(etiquetas, nuevaEtiqueta);
+    if ('error' in r) return setErrorEtiqueta(r.error);
+    const a = actual.current;
+    const t = a.transiciones.find((x) => x.id === tid);
+    if (t && !t.simbolos.includes(r.texto)) cambiar({ ...a, transiciones: a.transiciones.map((x) => (x.id === tid ? { ...x, simbolos: [...x.simbolos, r.texto] } : x)) });
+    setNuevaEtiqueta('');
+    setErrorEtiqueta('');
+  };
+
+  /** Quita una etiqueta y la deja en la caja para corregirla. */
+  const editarEtiqueta = (tid: string, s: string) => {
+    alternarSimbolo(tid, s);
+    setNuevaEtiqueta(s);
+    setErrorEtiqueta('');
+  };
+
+  useEffect(() => {
+    setNuevaEtiqueta('');
+    setErrorEtiqueta('');
+  }, [sel?.tipo === 'transicion' ? sel.id : null]);
+
   const onKey = (ev: React.KeyboardEvent) => {
     if ((ev.target as HTMLElement).tagName === 'INPUT') return;
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
@@ -256,11 +290,11 @@ export function Editor({ valor, onChange, permiteEpsilon, activos }: PropsEditor
       ev.preventDefault();
       return;
     }
-    if (sel?.tipo === 'transicion' && simbolos.includes(ev.key)) {
+    if (sel?.tipo === 'transicion' && !etiquetas && simbolos.includes(ev.key)) {
       alternarSimbolo(sel.id, ev.key);
       return;
     }
-    if (sel?.tipo === 'transicion' && permiteEpsilon && (ev.key === 'e' || ev.key === 'E') && !simbolos.includes('e')) {
+    if (sel?.tipo === 'transicion' && !etiquetas && permiteEpsilon && (ev.key === 'e' || ev.key === 'E') && !simbolos.includes('e')) {
       alternarSimbolo(sel.id, EPS);
       return;
     }
@@ -401,18 +435,70 @@ export function Editor({ valor, onChange, permiteEpsilon, activos }: PropsEditor
         ) : transSel ? (
           <div className="prop-fila">
             <span className="mono">
-              δ({nombre(transSel.de)}, ·) → {nombre(transSel.a)}
+              {etiquetas ? `${nombre(transSel.de)} → ${nombre(transSel.a)}` : `δ(${nombre(transSel.de)}, ·) → ${nombre(transSel.a)}`}
             </span>
-            <span className="chips">
-              {simbolos.map((s) => (
-                <button key={s} className={`chip ${transSel.simbolos.includes(s) ? 'on' : ''}`} onClick={() => alternarSimbolo(transSel.id, s)}>
-                  {s}
-                </button>
-              ))}
-            </span>
-            <span className="nota">
-              {transSel.simbolos.length === 0 ? 'Elige al menos un símbolo (también con el teclado).' : 'Puedes pulsar las teclas de los símbolos.'}
-            </span>
+            {etiquetas ? (
+              <>
+                <span className="chips">
+                  {transSel.simbolos.map((s) => (
+                    <span key={s} className="chip on etiqueta-chip">
+                      <button type="button" className="mono" onClick={() => editarEtiqueta(transSel.id, s)} title="Corregir">
+                        {s}
+                      </button>
+                      <button type="button" className="quitar" onClick={() => alternarSimbolo(transSel.id, s)} aria-label={`Quitar ${s}`}>
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </span>
+                <span className="entrada-etiqueta">
+                  <input
+                    key={transSel.id}
+                    autoFocus
+                    className="mono"
+                    value={nuevaEtiqueta}
+                    placeholder={EJEMPLO_ETIQUETA[etiquetas]}
+                    onChange={(e) => {
+                      setNuevaEtiqueta(e.target.value);
+                      setErrorEtiqueta('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        anadirEtiqueta(transSel.id);
+                      } else if (e.key === 'Escape') {
+                        (e.target as HTMLInputElement).blur();
+                        cajaRef.current?.focus();
+                      }
+                    }}
+                    size={14}
+                    aria-label="Nueva etiqueta"
+                  />
+                  {etiquetas === 'ap' && (
+                    <button type="button" className="chip" onClick={() => setNuevaEtiqueta(nuevaEtiqueta + EPS)}>
+                      {EPS}
+                    </button>
+                  )}
+                  <button type="button" className="btn-borde" onClick={() => anadirEtiqueta(transSel.id)}>
+                    Añadir
+                  </button>
+                </span>
+                <span className={errorEtiqueta ? 'nota error-fichero' : 'nota'}>{errorEtiqueta || AYUDA_ETIQUETA[etiquetas]}</span>
+              </>
+            ) : (
+              <>
+                <span className="chips">
+                  {simbolos.map((s) => (
+                    <button key={s} className={`chip ${transSel.simbolos.includes(s) ? 'on' : ''}`} onClick={() => alternarSimbolo(transSel.id, s)}>
+                      {s}
+                    </button>
+                  ))}
+                </span>
+                <span className="nota">
+                  {transSel.simbolos.length === 0 ? 'Elige al menos un símbolo (también con el teclado).' : 'Puedes pulsar las teclas de los símbolos.'}
+                </span>
+              </>
+            )}
             <button className="btn-texto peligro" onClick={() => borrarTransicion(transSel.id)}>
               Borrar flecha
             </button>
